@@ -272,6 +272,13 @@ details.secondary[open]>summary::before{content:"▾ "}
 .ph-gas{background:#E7F1FB;color:#1B4E7E}
 .ph-particle{background:#F3EDE2;color:#6B4A08}
 .ph-both{background:#EAF0EC;color:#2A5240}
+.inst-orbi{font-family:var(--mono);font-size:10px;font-weight:650;letter-spacing:.04em;
+  background:#EEF2FF;color:#2E4380;border:1px solid #C7D4F5;padding:1px 6px;border-radius:3px;
+  white-space:nowrap;display:inline-block;vertical-align:1px;margin-right:4px}
+.chip.orbi{border-color:#C7D4F5;color:#2E4380;background:#F7F9FF}
+.chip.orbi:hover{border-color:#2E4380}
+.chip.orbi[aria-pressed="true"]{background:#2E4380;border-color:#2E4380;color:#fff}
+.chip.orbi[aria-pressed="true"] small{color:#CFD9F5}
 tr.offphase td{opacity:.62}
 tr.phsep td{font-size:11px;color:var(--muted);background:#FAFAFA;
   padding:5px 8px!important;letter-spacing:.04em;text-transform:uppercase}
@@ -474,6 +481,7 @@ a.doi:hover{border-bottom-color:var(--accent)}
 .vprops b{color:var(--ink);font-weight:600}
 .vchip.cross{background:#F3ECF8;color:var(--r-iodide);border:1px solid #DFCEF0}
 .vchip.warn{background:#FFF6E6;color:var(--warn);border:1px solid #EAD8B8}
+.vchip.orbi{background:#EEF2FF;color:#2E4380;border:1px solid #C7D4F5}
 .vnarrative{margin-top:13px;padding:12px 15px;background:linear-gradient(180deg,#F6FAFB 0%,#F9FCFC 100%);
   border:1px solid #CFE3E5;border-left:3.5px solid var(--accent);border-radius:0 5px 5px 0}
 .vnar-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:7px;flex-wrap:wrap}
@@ -527,6 +535,9 @@ details.more-tags>summary::-webkit-details-marker{display:none}
   background:#fff;border-radius:3px;cursor:pointer;color:var(--muted);line-height:1.15}
 .rpbtn:hover{border-color:var(--ink);color:var(--ink)}
 .rpbtn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rpbtn.orbi{border-color:#C7D4F5;color:#2E4380;background:#F5F7FF}
+.rpbtn.orbi:hover{border-color:#2E4380;color:#2E4380}
+.rpbtn.orbi.on{background:#2E4380;color:#fff;border-color:#2E4380}
 #rulerWrap .rulerctl{margin-top:16px}
 #rulerWrap .ruler{margin-top:10px}
 @media (max-width:640px){
@@ -606,6 +617,10 @@ details.more-tags>summary::-webkit-details-marker{display:none}
       <span class="flabel"></span>
       <span id="fBiome"></span>
     </div>
+    <div class="rsel tight">
+      <span class="flabel">Detector</span>
+      <span id="fDetector"></span>
+    </div>
   </div>
   <div class="hint">Tick the reagent ion you used, then type one of three things — <b>the charge sign decides how it is read</b>:<br>
   <b>C10H16NO11−</b> an ion from your spectrum → the neutral molecule is restored by removing the reagent ion.<br>
@@ -653,6 +668,7 @@ details.more-tags>summary::-webkit-details-marker{display:none}
         <button type="button" class="rpbtn on" data-r="5000" onclick="setResPower(5000)">5k</button>
         <button type="button" class="rpbtn" data-r="10000" onclick="setResPower(10000)">10k LTOF</button>
         <button type="button" class="rpbtn" data-r="15000" onclick="setResPower(15000)">15k HR</button>
+        <button type="button" class="rpbtn orbi" data-r="140000" onclick="setResPower(140000)" title="Ultra-high-resolution CI-Orbitrap (m/Δm 140,000)">140k Orbitrap</button>
       </span>
       <span class="zoom">
         <span class="flabel">Zoom</span>
@@ -960,7 +976,18 @@ function recBiome(r){
 function splitSceneVals(s){
   return String(s||"").split(/[\/;,]+/).map(function(x){return x.trim();}).filter(Boolean);
 }
-var filtSet={},filtBio={};
+var DETECTORS=[{id:"orbitrap",label:"Orbitrap",cls:"orbi"},{id:"tof",label:"ToF"}];
+function isOrbitrap(r){return /orbitrap/i.test(String(r&&r.instrument||""));}
+function recDetector(r){
+  var ins=String(r&&r.instrument||"");
+  if(/orbitrap/i.test(ins))return "orbitrap";
+  if(/tof|vocus|figaero|ptr|cims/i.test(ins))return "tof";
+  return "";
+}
+function instBadge(r){
+  return isOrbitrap(r)?'<span class="inst-orbi" title="Ultra-high-resolution CI-Orbitrap (m/Δm 140,000)">Orbitrap</span> ':"";
+}
+var filtSet={},filtBio={},filtDet={};
 function passScene(r){
   var ks=Object.keys(filtSet);
   if(ks.length){
@@ -971,6 +998,11 @@ function passScene(r){
   if(kb.length){
     var bv=splitSceneVals(recBiome(r));
     if(!bv.some(function(v){return filtBio[v];}))return false;
+  }
+  var kd=Object.keys(filtDet);
+  if(kd.length){
+    var dv=splitSceneVals(recDetector(r));
+    if(!dv.some(function(v){return filtDet[v];}))return false;
   }
   return true;
 }
@@ -1047,7 +1079,7 @@ function buildFilters(){
     DB.forEach(tally);IONDB.forEach(tally);
     defs.forEach(function(o){
       var b=document.createElement("button");
-      b.className="chip";
+      b.className="chip"+(o.cls?" "+o.cls:"");
       b.innerHTML=escapeHtml(o.label)+' <small>'+(cnt[o.id]||0)+'</small>';
       b.setAttribute("aria-pressed",store[o.id]?"true":"false");
       if(!cnt[o.id])b.classList.add("empty");
@@ -1060,6 +1092,7 @@ function buildFilters(){
   }
   sceneRow("fSetting",SETTINGS,filtSet,recSetting);
   sceneRow("fBiome",  BIOMES,  filtBio,recBiome);
+  sceneRow("fDetector",DETECTORS,filtDet,recDetector);
 
   var eHost=document.getElementById("fEnv");eHost.innerHTML="";
   var envs={};
@@ -1617,10 +1650,11 @@ function buildMolecularOverview(opts){
       (ionItems.length?"; as "+joinOxford(ionItems):"")+")";
   });
 
+  var hasOrbi=lit.some(isOrbitrap)||pk.some(isOrbitrap);
   var prefix=opts.focusPrefix?(opts.focusPrefix+" "):"";
   var p1=prefix+(envClauses.length?("Observed across "+joinOxford(envClauses)+phTxt+".")
                                   :("Recorded in measured CIMS datasets"+phTxt+"."))+
-         (rClauses.length?(" Detected via "+joinOxford(rClauses)+"."):"");
+         (rClauses.length?(" Detected via "+joinOxford(rClauses)+(hasOrbi?" (including ultra-high-resolution <b>CI-Orbitrap</b>)":"")+"."):"");
 
   /* 3. 第 2 段：Literature Portrait（严格基于文献库字段，零外推） */
   var p2="";
@@ -1795,7 +1829,7 @@ function renderLiteratureSection(host,selLit,crossLit,hintNeutral){
       '<td>'+ph+'</td>'+
       '<td class="mono" style="color:'+R.color+';font-weight:600">'+escapeHtml(r.reagent)+'</td>'+
       '<td>'+src+'</td>'+
-      '<td style="color:var(--muted)">'+escapeHtml(scene)+'</td>'+
+      '<td style="color:var(--muted)">'+instBadge(r)+escapeHtml(scene)+'</td>'+
       (MAINT?'<td class="rowact"><button title="Delete this record" onclick="delRecord(\''+r.id+'\')">del</button></td>':'')+
       '</tr>');
     if(strip){
@@ -1954,7 +1988,7 @@ function renderMassWindowSection(host,dLit,dPk,focusMz){
         rowsHtml.push('<tr class="'+(strip?'r-main':'')+(pv?(pv.k==="box"?" derived box":" derived"):"")+'">'+
           '<td style="width:34%">'+src+'</td>'+
           '<td style="width:12%">'+ph+'</td>'+
-          '<td style="color:var(--muted)">'+escapeHtml(scene)+'</td></tr>');
+          '<td style="color:var(--muted)">'+instBadge(r)+escapeHtml(scene)+'</td></tr>');
         if(strip){
           rowsHtml.push('<tr class="r-interp'+(pv?(pv.k==="box"?" derived box":" derived"):"")+'"><td colspan="3">'+strip+'</td></tr>');
         }
@@ -2230,7 +2264,7 @@ function syncResPresets(){
   var bs=document.querySelectorAll("#rpresets .rpbtn");
   for(var i=0;i<bs.length;i++){
     var br=parseInt(bs[i].getAttribute("data-r"),10);
-    bs[i].className="rpbtn"+(br===v?" on":"");
+    bs[i].className="rpbtn"+(br>=100000?" orbi":"")+(br===v?" on":"");
   }
 }
 function setResPower(r){
@@ -2626,7 +2660,7 @@ function renderHit(formula,g,c){
         '<td class="mz">'+mz.toFixed(4)+'<br><small>'+escapeHtml(ionLabel(formula,r.reagent,r.detection))+'</small></td>'+
         '<td>'+ph+'</td>'+
         '<td class="ref">'+refHtml+'</td>'+
-        '<td class="env" style="color:var(--muted)">'+escapeHtml(scene)+'</td>'+
+        '<td class="env" style="color:var(--muted)">'+instBadge(r)+escapeHtml(scene)+'</td>'+
         (MAINT?'<td class="rowact"><button title="Delete this record" onclick="delRecord(\''+r.id+'\')">del</button></td>':'')+
       '</tr>'
     );
@@ -2836,6 +2870,7 @@ function renderVerdict(qIonStr,cands,restoredFrom,lit,pk,massLabel,crossLit,ctx)
     chips.push('<span class="vchip cross">+<b>'+nCrossTot+'</b> record'+(nCrossTot>1?'s':'')+' under <b>'+oKeys.map(escapeHtml).join(", ")+'</b></span>');
   }
   if(nc===1&&nl>1)chips.push('<span class="vchip warn">peak lists share one contributor</span>');
+  if(allLit.some(isOrbitrap)||pk.some(isOrbitrap))chips.push('<span class="vchip orbi" title="Confirmed by ultra-high-resolution CI-Orbitrap"><b>Orbitrap</b> UHR</span>');
 
   w.innerHTML=stamp+'<div class="vmain">'+headHtml+
     (propsHtml?'<div class="vprops">'+propsHtml+'</div>':'')+
@@ -3485,7 +3520,7 @@ function renderDB(){
       '<td class="mono" style="color:'+reagent(r.reagent).color+'">'+escapeHtml(r.reagent)+'</td>'+
       '<td class="mono">'+ionMz(neu,r.reagent,r.detection).toFixed(4)+'</td>'+
       '<td class="mono">'+escapeHtml(r.phase||"—")+'</td>'+
-      '<td>'+escapeHtml([r.environment,r.instrument].filter(Boolean).join(" · ")||"—")+'</td>'+
+      '<td>'+instBadge(r)+escapeHtml([r.environment,r.instrument].filter(Boolean).join(" · ")||"—")+'</td>'+
       '<td>'+provTag(r)+escapeHtml(r.reference||"—")+(r.locator?'<br><span class="loc" style="margin-left:0">'+escapeHtml(r.locator)+'</span>':'')+'</td>'+
       '<td>'+sumLine+'<span style="color:var(--muted);font-size:12px">'+escapeHtml(bodyTxt)+'</span></td>'+
       '<td class="rowact"><button onclick="delRecord(\''+r.id+'\')">del</button></td></tr>';

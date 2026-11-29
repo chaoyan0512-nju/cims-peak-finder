@@ -1,13 +1,13 @@
 {
-  "version": "2026-11-27-4dc1f2",
-  "updated": "2026-11-27T08:34:55",
+  "version": "2026-11-29-ca57d8",
+  "updated": "2026-11-29T13:51:55",
   "includes_unpublished": false,
   "files": [
     {
       "name": "cims_peaklist.csv",
-      "rows": 2936,
-      "bytes": 2325528,
-      "sha256": "73513c19c4a98bd5c60d184d58ea463c9359b771eca5736d2bd2a1cae2e11d5a"
+      "rows": 5666,
+      "bytes": 4460950,
+      "sha256": "f354c62ec3b490c5dade7f8dc0589f0ce480774717ff8e0813d1b48ced1361b6"
     },
     {
       "name": "cims_ionlist.csv",
@@ -17,9 +17,9 @@
     },
     {
       "name": "cims_refspectra.csv",
-      "rows": 302,
-      "bytes": 153759,
-      "sha256": "dac2c16abb8cf3676b33ca89e09073bd79528ed0cdcc067ad5c5bbd4a1b1819b"
+      "rows": 366,
+      "bytes": 191336,
+      "sha256": "43f737428e9aad3ca8144c2535492ffd4977e766ba6a55b9b06186d83607fdf9"
     }
   ]
 }
