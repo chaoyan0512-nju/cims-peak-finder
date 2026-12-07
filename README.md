@@ -20,8 +20,9 @@ No internet? A single-file version with the data built in is in
 
 | | Records | What a record means |
 |---|---|---|
-| **Literature database** | 181 | A **neutral molecule** reported and assigned in a published paper |
-| **Ion library** | 4 997 | An **ion** present in the fitted peak list of a real measurement |
+| **Literature database** | 5,731 (41 papers) | A **neutral molecule** reported and assigned in a published paper (18-column structured chemical interpretation) |
+| **Ion library** | 8,906 (6 public peak lists) | An **ion** present in the fitted peak list of a real measurement |
+| **Reference spectra** | 406 (18 spectra) | Quantitative single-precursor chamber & ambient PMF factor reference spectra |
 
 The two are kept separate on purpose. A literature record has been through peer
 review; a peak-list entry only means somebody fitted that peak. The interface

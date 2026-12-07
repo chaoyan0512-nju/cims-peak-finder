@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -922,12 +922,139 @@ function dbeText(v){return (Math.abs(v-Math.round(v))>1e-9)?v.toFixed(1):v.toFix
    需要演示数据，就向用户要一篇文献，用批量录入真录一篇。 */
 var SEED=[];
 
-/* ---------------- 存储 ---------------- */
+/* ---------------- 存储（IndexedDB 主缓存 + localStorage 轻量偏好） ----------------
+   文献库与离子库合计已超过 9 MB（JSON 序列化 > 9.6M 字符），超出浏览器 5 MB 的
+   localStorage 配额。因此：
+     * 大表（DB、IONDB）存入 IndexedDB（配额数百 MB，异步读写，离线与重启持久化）；
+     * 小配置（cims_phase、cims_reagents_v1、cims_data_version）仍留 localStorage；
+     * 若运行环境不支持或禁用了 IndexedDB（老浏览器 / 受限环境 / 单测），仅在体积安全
+       （< 4 MB）时回退 localStorage，超限时静默降级并在维护模式下提示导出 CSV。*/
+var IDB_NAME="cims_peak_finder_db",IDB_STORE="kv",IDB_VER=1;
+var _idbPromise=null,STORAGE_WARN="";
+function openIDB(){
+  if(_idbPromise)return _idbPromise;
+  var idb=(typeof window!=="undefined")&&(window.indexedDB||window.webkitIndexedDB||window.mozIndexedDB);
+  if(!idb)return Promise.resolve(null);
+  _idbPromise=new Promise(function(resolve){
+    try{
+      var req=idb.open(IDB_NAME,IDB_VER);
+      req.onupgradeneeded=function(e){
+        var db=e.target.result;
+        if(!db.objectStoreNames.contains(IDB_STORE))db.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess=function(e){resolve(e.target.result);};
+      req.onerror=function(){_idbPromise=null;resolve(null);};
+      req.onblocked=function(){resolve(null);};
+    }catch(e){_idbPromise=null;resolve(null);}
+  });
+  return _idbPromise;
+}
+function idbGet(key){
+  return openIDB().then(function(db){
+    if(!db)return null;
+    return new Promise(function(resolve){
+      try{
+        var tx=db.transaction(IDB_STORE,"readonly");
+        var req=tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess=function(){resolve(req.result===undefined?null:req.result);};
+        req.onerror=function(){resolve(null);};
+      }catch(e){resolve(null);}
+    });
+  }).catch(function(){return null;});
+}
+function idbSet(key,val){
+  return openIDB().then(function(db){
+    if(!db)return false;
+    return new Promise(function(resolve){
+      try{
+        var tx=db.transaction(IDB_STORE,"readwrite");
+        tx.objectStore(IDB_STORE).put(val,key);
+        tx.oncomplete=function(){resolve(true);};
+        tx.onerror=function(){resolve(false);};
+        tx.onabort=function(){resolve(false);};
+      }catch(e){resolve(false);}
+    });
+  }).catch(function(){return false;});
+}
+function clearLegacyLS(keys){
+  keys.forEach(function(k){try{window.localStorage.removeItem(k);}catch(e){}});
+}
+function persistTable(idbKey,lsKey,legacyKeys,arr){
+  STORAGE_WARN="";
+  return idbSet(idbKey,arr).then(function(ok){
+    if(ok){
+      clearLegacyLS([lsKey].concat(legacyKeys||[]));
+      return true;
+    }
+    try{
+      var s=JSON.stringify(arr);
+      if(s.length<4000000){
+        window.localStorage.setItem(lsKey,s);
+        clearLegacyLS(legacyKeys||[]);
+        return true;
+      }
+      STORAGE_WARN="Browser cache unavailable (IndexedDB disabled and data exceeds 4 MB localStorage limit) — export CSV before closing.";
+    }catch(e){
+      STORAGE_WARN="Browser storage quota exceeded — export CSV before closing.";
+    }
+    if(MAINT&&STORAGE_WARN){
+      var m=document.getElementById("u_msg");
+      if(m&&!m.textContent){m.className="msg err";m.textContent=STORAGE_WARN;}
+    }
+    return false;
+  });
+}
+
+/* ---------------- 内存查询索引（零序列化开销，随 DB / IONDB 变更自动重建） ---------------- */
+var LIT_IDX=null,LIT_IDX_REF=null,LIT_IDX_LEN=-1;
+var ION_IDX=null,ION_IDX_REF=null,ION_IDX_LEN=-1;
+function invalidateLitIndex(){LIT_IDX=null;LIT_IDX_REF=null;LIT_IDX_LEN=-1;}
+function invalidateIonIndex(){ION_IDX=null;ION_IDX_REF=null;ION_IDX_LEN=-1;}
+function ensureLitIndex(){
+  if(LIT_IDX&&LIT_IDX_REF===DB&&LIT_IDX_LEN===DB.length)return LIT_IDX;
+  var byNeu={},byIon={},byIonNom={},byNeuNom={};
+  for(var i=0;i<DB.length;i++){
+    var r=DB[i];
+    var nf=canon(r.formula);
+    var a=parseFormula(nf);
+    if(!a)continue;
+    var neu=fmass(a);
+    var imz=ionMz(neu,r.reagent,r.detection);
+    var ia=recIonAtoms(r),iform=ia?hill(ia):"";
+    var nNom=Math.round(neu),iNom=Math.round(imz);
+    var ent={r:r,nf:nf,a:a,neu:neu,imz:imz,iform:iform,nNom:nNom,iNom:iNom};
+    (byNeu[nf]||(byNeu[nf]=[])).push(ent);
+    if(iform)(byIon[iform]||(byIon[iform]=[])).push(ent);
+    (byIonNom[iNom]||(byIonNom[iNom]=[])).push(ent);
+    (byNeuNom[nNom]||(byNeuNom[nNom]=[])).push(ent);
+  }
+  LIT_IDX={byNeu:byNeu,byIon:byIon,byIonNom:byIonNom,byNeuNom:byNeuNom};
+  LIT_IDX_REF=DB;LIT_IDX_LEN=DB.length;
+  return LIT_IDX;
+}
+function ensureIonIndex(){
+  if(ION_IDX&&ION_IDX_REF===IONDB&&ION_IDX_LEN===IONDB.length)return ION_IDX;
+  var byIon={},byNom={};
+  for(var i=0;i<IONDB.length;i++){
+    var r=IONDB[i];
+    var cf=r.ion_formula?canon(r.ion_formula):"";
+    var m=r.mz?parseFloat(r.mz):NaN;
+    var ent={r:r,cf:cf,mz:m};
+    if(cf)(byIon[cf]||(byIon[cf]=[])).push(ent);
+    if(isFinite(m)){
+      var nom=Math.round(m);
+      (byNom[nom]||(byNom[nom]=[])).push(ent);
+    }
+  }
+  ION_IDX={byIon:byIon,byNom:byNom};
+  ION_IDX_REF=IONDB;ION_IDX_LEN=IONDB.length;
+  return ION_IDX;
+}
+
 var DB=[];
 function load(){
   var raw=null;
-  /* 存储键推进至 v3：结构化释义列（basis/identity/precursor/mechanism/locator/caveat/audit_note）
-     上线后，让旧版 8/11 列缓存自然失效并重装随程序发布的完整数据库。*/
+  /* 同步读旧版 localStorage（若存在），大表主缓存随后由 hydrateFromIDB() 异步注入 */
   try{raw=window.localStorage.getItem("cims_peaks_v3");}catch(e){}
   if(raw){try{DB=JSON.parse(raw);}catch(e){DB=SEED.slice();}}
   else DB=SEED.slice();
@@ -935,9 +1062,11 @@ function load(){
     if(!r.id)r.id="r"+i+"_"+Math.random().toString(36).slice(2,7);
     r.formula=canon(r.formula);
   });
+  invalidateLitIndex();
 }
 function save(){
-  try{window.localStorage.setItem("cims_peaks_v3",JSON.stringify(DB));}catch(e){}
+  invalidateLitIndex();
+  persistTable("peaks_v3","cims_peaks_v3",["cims_peaks_v2"],DB);
   renderCount();
 }
 function renderCount(){
@@ -1233,12 +1362,14 @@ function generate(targetNeutral,tolDa,opts){
 var IONDB=[];
 function loadIons(){
   var raw=null;
-  /* 存储键推进至 v2：补齐 setting / biome / source_tags 三列后让旧缓存自然刷新 */
+  /* 同步读旧版 localStorage（若存在），大表主缓存随后由 hydrateFromIDB() 异步注入 */
   try{raw=window.localStorage.getItem("cims_ions_v2");}catch(e){}
   if(raw){try{IONDB=JSON.parse(raw);}catch(e){IONDB=[];}}
+  invalidateIonIndex();
 }
 function saveIons(){
-  try{window.localStorage.setItem("cims_ions_v2",JSON.stringify(IONDB));}catch(e){}
+  invalidateIonIndex();
+  persistTable("ions_v2","cims_ions_v2",["cims_ions_v1"],IONDB);
   renderCount();
 }
 
@@ -1259,22 +1390,33 @@ function ionPassFilter(r){
 }
 
 function exactIonHits(qf){
-  return IONDB.filter(function(r){
-    return r.ion_formula&&canon(r.ion_formula)===qf&&ionPassFilter(r);
-  });
+  var byIon=ensureIonIndex().byIon;
+  var list=byIon[qf]||byIon[canon(qf)];
+  if(!list)return [];
+  var out=[];
+  for(var i=0;i<list.length;i++)if(ionPassFilter(list[i].r))out.push(list[i].r);
+  return out;
 }
 function massIonHits(mz,tolDa){
-  return IONDB.filter(function(r){
-    if(!r.mz||!ionPassFilter(r))return false;
-    return Math.abs(parseFloat(r.mz)-mz)<=tolDa;
-  });
+  var byNom=ensureIonIndex().byNom,out=[];
+  var lo=Math.round(mz-tolDa)-1,hi=Math.round(mz+tolDa)+1;
+  for(var nom=lo;nom<=hi;nom++){
+    var bucket=byNom[nom];
+    if(!bucket)continue;
+    for(var i=0;i<bucket.length;i++){
+      var e=bucket[i];
+      if(Math.abs(e.mz-mz)<=tolDa&&ionPassFilter(e.r))out.push(e.r);
+    }
+  }
+  return out;
 }
 function exactLitHits(qf){
-  return DB.filter(function(r){
-    if(!passFilter(r))return false;
-    var ia=recIonAtoms(r);
-    return ia&&hill(ia)===qf;
-  });
+  var byIon=ensureLitIndex().byIon;
+  var list=byIon[qf]||byIon[canon(qf)];
+  if(!list)return [];
+  var out=[];
+  for(var i=0;i<list.length;i++)if(passFilter(list[i].r))out.push(list[i].r);
+  return out;
 }
 
 var CLS_LABEL={organic:"organic",inorganic:"inorganic",reagent:"reagent ion",
@@ -1545,17 +1687,28 @@ function extractSiteToken(txt,cat){
 /* 检索某一中性分子在全部试剂离子下的实测峰表行（服从场景筛选 passScene），供自动综述完整统计通道 */
 function allPeakHitsForNeutral(neutralAtoms){
   if(!neutralAtoms)return [];
-  var map={};
+  var byIon=ensureIonIndex().byIon,want={},ionKeys=[];
   REAGENTS.forEach(function(R){
     var rid=R.id,ra=REAGENT_ATOMS[rid];
-    if(ra)map[rid+"|"+hill(atomsAdd(neutralAtoms,ra))]="adduct";
-    if(rid.slice(-1)==="+")map[rid+"|"+hill(atomsAdd(neutralAtoms,{H:1}))]="prot";
-    else{var da=atomsSub(neutralAtoms,{H:1});if(da)map[rid+"|"+hill(da)]="deprot";}
+    function addIon(f){
+      if(!want[f]){want[f]={};ionKeys.push(f);}
+      want[f][rid]=1;
+    }
+    if(ra)addIon(hill(atomsAdd(neutralAtoms,ra)));
+    if(rid.slice(-1)==="+")addIon(hill(atomsAdd(neutralAtoms,{H:1})));
+    else{var da=atomsSub(neutralAtoms,{H:1});if(da)addIon(hill(da));}
   });
-  return IONDB.filter(function(r){
-    if(!r.ion_formula||!r.reagent||!passScene(r))return false;
-    return !!map[r.reagent+"|"+canon(r.ion_formula)];
-  });
+  var out=[];
+  for(var k=0;k<ionKeys.length;k++){
+    var f=ionKeys[k],bucket=byIon[f];
+    if(!bucket)continue;
+    var rMap=want[f];
+    for(var i=0;i<bucket.length;i++){
+      var r=bucket[i].r;
+      if(r.reagent&&rMap[r.reagent]&&passScene(r))out.push(r);
+    }
+  }
+  return out;
 }
 
 /* 纯英文、零幻觉的「Molecular & Literature Overview」双段自动综述生成器：
@@ -1721,16 +1874,7 @@ function buildMolecularOverview(opts){
       serR.slice(0,2-detailPool.length).forEach(function(r){detailPool.push(r);});
     }
     var usedRefs={};
-    var findings=[];
-    detailPool.forEach(function(r){
-      var mech=String(r.mechanism||"").trim().replace(/\.$/,"");
-      if(!mech||/^reported in source peak list/i.test(mech))return;
-      usedRefs[r.reference]=1;
-      mech=mech.charAt(0).toLowerCase()+mech.slice(1);
-      findings.push(citePaperHtml(r)+" report it as "+escapeHtml(mech).replace(/^report(?:ed|s)?\s+(?:as\s+)?/i,""));
-    });
-    /* 对英文动词做自然润色，避免 "report it as rank #2..." 生硬拼接 */
-    findings=detailPool.map(function(r){
+    var findings=detailPool.map(function(r){
       var mech=String(r.mechanism||"").trim().replace(/\.$/,"");
       if(!mech||/^reported in source peak list/i.test(mech))return "";
       usedRefs[r.reference]=1;
@@ -1815,7 +1959,7 @@ function renderLiteratureSection(host,selLit,crossLit,hintNeutral){
   sumDiv.innerHTML=provSummary(all.map(function(x){return x.r;}));
   host.appendChild(sumDiv);
 
-  var colCount=MAINT?7:6;
+  var colCount=MAINT?8:7;
   var t=document.createElement("table");
   t.className="rep";
   var htmlRows=['<tr><th>Detected Ion</th><th>Neutral</th><th>m/z</th><th>Phase</th><th>Reagent</th>'+
@@ -2165,6 +2309,22 @@ function renderCands(list,ionAtoms){
 /* 构建中性分子在当前勾选试剂离子下的所有正向预期离子通道 + 库内跨试剂通道 */
 function buildNeutralChannels(neutralAtoms){
   var sel=selectedReagents(),nf=hill(neutralAtoms),nm=fmass(neutralAtoms);
+  var litNeu=(ensureLitIndex().byNeu[nf]||[]).filter(function(e){return passSceneEnv(e.r);});
+  var ionByIon=ensureIonIndex().byIon;
+  function countLit(rid,det){
+    var n=0;
+    for(var i=0;i<litNeu.length;i++){
+      var r=litNeu[i].r;
+      if(r.reagent===rid&&(r.detection||"adduct")===det)n++;
+    }
+    return n;
+  }
+  function countPk(fi,rid){
+    var b=ionByIon[fi];if(!b)return 0;
+    var n=0;
+    for(var i=0;i<b.length;i++)if(b[i].r.reagent===rid&&passScene(b[i].r))n++;
+    return n;
+  }
   var selected=[],selReagMap={};
   sel.forEach(function(rid){
     selReagMap[rid]=1;
@@ -2175,8 +2335,7 @@ function buildNeutralChannels(neutralAtoms){
     else{var da=atomsSub(neutralAtoms,{H:1});if(da)forms.push({det:"deprot",atoms:da,mz:nm-MP});}
     forms.forEach(function(f){
       var fi=hill(f.atoms);
-      var nLit=DB.filter(function(r){return passSceneEnv(r)&&canon(r.formula)===nf&&r.reagent===rid&&(r.detection||"adduct")===f.det;}).length;
-      var nPk=IONDB.filter(function(r){return r.ion_formula&&canon(r.ion_formula)===fi&&r.reagent===rid&&passScene(r);}).length;
+      var nLit=countLit(rid,f.det),nPk=countPk(fi,rid);
       selected.push({reagent:rid,det:f.det,ionFormula:fi,ionAtoms:f.atoms,mz:f.mz,
         pill:ionLabel(nf,rid,f.det),nLit:nLit,nPk:nPk,color:R.color});
     });
@@ -2191,8 +2350,7 @@ function buildNeutralChannels(neutralAtoms){
     else{var da=atomsSub(neutralAtoms,{H:1});if(da)forms.push({det:"deprot",atoms:da,mz:nm-MP});}
     forms.forEach(function(f){
       var fi=hill(f.atoms);
-      var nLit=DB.filter(function(r){return passSceneEnv(r)&&canon(r.formula)===nf&&r.reagent===rid&&(r.detection||"adduct")===f.det;}).length;
-      var nPk=IONDB.filter(function(r){return r.ion_formula&&canon(r.ion_formula)===fi&&r.reagent===rid&&passScene(r);}).length;
+      var nLit=countLit(rid,f.det),nPk=countPk(fi,rid);
       if(nLit||nPk){
         cross.push({reagent:rid,det:f.det,ionFormula:fi,ionAtoms:f.atoms,mz:f.mz,
           pill:ionLabel(nf,rid,f.det),nLit:nLit,nPk:nPk,color:R.color});
@@ -2400,13 +2558,14 @@ function runQueryInner(){
   renderWarnings(iv.warnings);
 
   /* 第一优先：**零推断**的直接命中。*/
+  var litIdx=ensureLitIndex(),ionIdx=ensureIonIndex();
   var dLit=[],dPk=[],repLabel=iv.label;
   if(iv.route==="ion"){
     dLit=exactLitHits(iv.ionStr);dPk=exactIonHits(iv.ionStr);
     repLabel="ion "+iv.ionStr;
   }else if(iv.route==="neutral"){
     var nf=hill(iv.neutralAtoms),selN=selectedReagents();
-    dLit=DB.filter(function(r){return passFilter(r)&&canon(r.formula)===nf;});
+    (litIdx.byNeu[nf]||[]).forEach(function(e){if(passFilter(e.r))dLit.push(e.r);});
     var wantIons={};
     selN.forEach(function(rid){
       var ra=REAGENT_ATOMS[rid];
@@ -2414,19 +2573,23 @@ function runQueryInner(){
       if(rid.slice(-1)==="+"){var pa=atomsAdd(iv.neutralAtoms,{H:1});wantIons[hill(pa)]=1;}
       else{var da=atomsSub(iv.neutralAtoms,{H:1});if(da)wantIons[hill(da)]=1;}
     });
-    dPk=IONDB.filter(function(r){
-      return r.ion_formula&&wantIons[canon(r.ion_formula)]&&ionPassFilter(r);
+    Object.keys(wantIons).forEach(function(wi){
+      (ionIdx.byIon[wi]||[]).forEach(function(e){if(ionPassFilter(e.r))dPk.push(e.r);});
     });
     repLabel="neutral "+nf;
   }else{
     var mq=c.value,tolDa=(c.mode==="nominal")?0.5:mq*ppm/1e6;
     dPk=massIonHits(mq,tolDa);
-    dLit=DB.filter(function(r){
-      if(!passFilter(r))return false;
-      var a=parseFormula(r.formula);if(!a)return false;
-      var ion=ionMz(fmass(a),r.reagent,r.detection);
-      return (c.mode==="nominal")?Math.round(ion)===c.value:Math.abs(ion-mq)<=tolDa;
-    });
+    var mLo=(c.mode==="nominal")?c.value:Math.round(mq-tolDa)-1;
+    var mHi=(c.mode==="nominal")?c.value:Math.round(mq+tolDa)+1;
+    for(var mn=mLo;mn<=mHi;mn++){
+      var mb=litIdx.byIonNom[mn];if(!mb)continue;
+      for(var mi=0;mi<mb.length;mi++){
+        var me=mb[mi];
+        if(!passFilter(me.r))continue;
+        if((c.mode==="nominal")?(me.iNom===c.value):(Math.abs(me.imz-mq)<=tolDa))dLit.push(me.r);
+      }
+    }
   }
 
   /* 其次是还原／正向预期通道／质量换算的准备。*/
@@ -2444,9 +2607,9 @@ function runQueryInner(){
     });
     candList.forEach(function(cd){
       cd.likely=(cd.tier==="primary");
-      cd.hits=DB.filter(function(r){
-        return canon(r.formula)===cd.formula&&cd.reagents.indexOf(r.reagent)>=0&&passFilter(r);
-      });
+      cd.hits=(litIdx.byNeu[cd.formula]||[]).filter(function(e){
+        return cd.reagents.indexOf(e.r.reagent)>=0&&passFilter(e.r);
+      }).map(function(e){return e.r;});
     });
     candList.sort(function(a,b){
       if(a.tier!==b.tier)return a.tier==="primary"?-1:1;
@@ -2521,31 +2684,49 @@ function runQueryInner(){
   if(c.mode==="formula"){
     var qf=hill(c.value);
     target=fmass(c.value);anchorNominal=Math.round(target);
-    DB.filter(passSceneEnv).forEach(function(r){ if(canon(r.formula)===qf)push(r,"formula"); });
+    (litIdx.byNeu[qf]||[]).forEach(function(e){ if(passSceneEnv(e.r))push(e.r,"formula"); });
     if(!groups[qf])groups[qf]={records:[],via:{formula:1},atoms:c.value,ghost:true};
     /* 同名义质量干扰锚定在当前激活的离子轴名义质量（rulerAnchor）上 */
     var qIonNominal=(rulerAnchor!==null)?rulerAnchor:anchorNominal;
-    DB.filter(passFilter).forEach(function(r){
-      var a=parseFormula(r.formula);if(!a)return;
-      var f=hill(a);if(f===qf)return;
-      var nIon=Math.round(ionMz(fmass(a),r.reagent,r.detection));
-      var nNeu=Math.round(fmass(a));
-      if(axis?(nIon===qIonNominal):(nNeu===anchorNominal))push(r,"interference");
-    });
+    var intBucket=axis?(litIdx.byIonNom[qIonNominal]||[]):(litIdx.byNeuNom[anchorNominal]||[]);
+    for(var ii=0;ii<intBucket.length;ii++){
+      var ie=intBucket[ii];
+      if(ie.nf!==qf&&passFilter(ie.r))push(ie.r,"interference");
+    }
   }else{
     var tol;
     if(c.mode==="nominal"){anchorNominal=c.value;}
     else{target=c.value;anchorNominal=Math.round(c.value);tol=c.value*ppm/1e6;}
     var hasSelR=selectedReagents().length>0;
-    DB.filter(passFilter).forEach(function(r){
-      var a=parseFormula(r.formula);if(!a)return;
-      var neu=fmass(a),ion=ionMz(neu,r.reagent,r.detection);
-      var okNeu,okIon;
-      if(c.mode==="nominal"){okNeu=Math.round(neu)===c.value;okIon=Math.round(ion)===c.value;}
-      else{okNeu=Math.abs(neu-c.value)<=tol;okIon=Math.abs(ion-c.value)<=tol;}
-      if(okIon)push(r,"ion");
-      else if(!hasSelR&&okNeu)push(r,"neutral");
-    });
+    var gLo=(c.mode==="nominal")?c.value:Math.round(c.value-tol)-1;
+    var gHi=(c.mode==="nominal")?c.value:Math.round(c.value+tol)+1;
+    var pushedIon={};
+    for(var gn=gLo;gn<=gHi;gn++){
+      var ib=litIdx.byIonNom[gn];
+      if(ib){
+        for(var ji=0;ji<ib.length;ji++){
+          var je=ib[ji];
+          if(!passFilter(je.r))continue;
+          var okI=(c.mode==="nominal")?(je.iNom===c.value):(Math.abs(je.imz-c.value)<=tol);
+          if(okI){pushedIon[je.r.id||(je.nf+"|"+je.r.reagent+"|"+je.r.reference)]=1;push(je.r,"ion");}
+        }
+      }
+    }
+    if(!hasSelR){
+      for(var gn2=gLo;gn2<=gHi;gn2++){
+        var nb=litIdx.byNeuNom[gn2];
+        if(nb){
+          for(var jn=0;jn<nb.length;jn++){
+            var ne=nb[jn];
+            if(!passFilter(ne.r))continue;
+            var pk2=ne.r.id||(ne.nf+"|"+ne.r.reagent+"|"+ne.r.reference);
+            if(pushedIon[pk2])continue;
+            var okN=(c.mode==="nominal")?(ne.nNom===c.value):(Math.abs(ne.neu-c.value)<=tol);
+            if(okN)push(ne.r,"neutral");
+          }
+        }
+      }
+    }
   }
 
   var crossLit=(c.mode==="formula"&&groups[hill(c.value)])?groups[hill(c.value)].records:[];
@@ -2851,7 +3032,7 @@ function renderVerdict(qIonStr,cands,restoredFrom,lit,pk,massLabel,crossLit,ctx)
         });
         if(fLit.length){
           var fForm=fLit[0].formula,fA=parseFormula(fForm);
-          var fAllLit=DB.filter(function(r){return passSceneEnv(r)&&canon(r.formula)===fForm;});
+          var fAllLit=(ensureLitIndex().byNeu[canon(fForm)]||[]).filter(function(e){return passSceneEnv(e.r);}).map(function(e){return e.r;});
           var fAllPk=allPeakHitsForNeutral(fA);
           var iaF=recIonAtoms(fLit[0]);
           overviewHtml=buildMolecularOverview({
@@ -3023,16 +3204,14 @@ function drawRuler(groups,gen,anchor,c,axis,explicitQueryMass){
       pts.push({mass:m,label:gg.formula+" (gen)",color:"var(--muted)",strong:false,dashed:true});
   });
 
-  var ionSeen={};
-  IONDB.forEach(function(r){
-    if(!r.ion_formula||!r.mz||!ionPassFilter(r))return;
-    var m=parseFloat(r.mz);
-    if(Math.round(m)!==anchor)return;
-    var cf=canon(r.ion_formula);
-    if(ionSeen[cf]||litMassSeen[cf])return;ionSeen[cf]=1;
-    pts.push({mass:m,label:plainIon(cf,r.reagent),color:reagent(r.reagent).color,
+  var ionSeen={},nomIons=ensureIonIndex().byNom[anchor]||[];
+  for(var ni=0;ni<nomIons.length;ni++){
+    var ie=nomIons[ni],r=ie.r;
+    if(!ie.cf||!ionPassFilter(r))continue;
+    if(ionSeen[ie.cf]||litMassSeen[ie.cf])continue;ionSeen[ie.cf]=1;
+    pts.push({mass:ie.mz,label:plainIon(ie.cf,r.reagent),color:reagent(r.reagent).color,
               strong:false,measured:true});
-  });
+  }
   if(pts.length<1){if(rWrap)rWrap.hidden=true;return;}
   if(rWrap)rWrap.hidden=false;
 
@@ -3318,7 +3497,8 @@ function renderBatch(){
   var ref=document.getElementById("a_ref").value.trim();
   var isIon=(batchKind==="ion");
 
-  var seenInBatch={},nNew=0,nDup=0,nBad=0,nRad=0;
+  var seenInBatch={},dbKeys={},nNew=0,nDup=0,nBad=0,nRad=0;
+  DB.forEach(function(x){if(x.reagent===rid&&x.reference===ref)dbKeys[canon(x.formula)]=1;});
   var out=batchRows.map(function(r,i){
     var raw=(r[batchCol]||"").trim();
     var note=batchNoteCol>=0?(r[batchNoteCol]||"").trim():"";
@@ -3336,7 +3516,7 @@ function renderBatch(){
       o.hint=(det==="adduct"&&!REAGENT_ATOMS[rid])?"this reagent ion does not form cluster adducts":"subtracting the reagent ion gives a negative atom count";
       return o;
     }
-    o.formula=hill(neu);o.mass=fmass(neu);o.dbe=rdbe(neu,dbeOpts(o.reagent));
+    o.formula=hill(neu);o.mass=fmass(neu);o.dbe=rdbe(neu,dbeOpts(rid));
     o.radical=Math.abs(o.dbe-Math.round(o.dbe))>1e-9;
     /* 氮奇偶规则：闭壳层中性分子满足 H 与 N 同奇偶（等价于 DBE 为整数）。
        把「为什么是自由基」直接写出来，因为二聚体必为闭壳层——
@@ -3349,8 +3529,7 @@ function renderBatch(){
     }
     if(o.dbe<0){o.status="bad";o.on=false;nBad++;o.hint="negative DBE";return o;}
     var key=o.formula+"|"+rid+"|"+ref;
-    var dupDB=DB.some(function(x){
-      return canon(x.formula)===o.formula&&x.reagent===rid&&x.reference===ref;});
+    var dupDB=!!dbKeys[o.formula];
     if(dupDB||seenInBatch[key]){
       o.status="dup";o.on=false;nDup++;
       o.hint=dupDB?"already in the database (same formula + reagent + reference)":"duplicated within this paste";
@@ -3658,11 +3837,14 @@ function importCSV(ev,replace){
       if(ix.formula<0)throw new Error("missing the formula column");
       var added=0,skipped=0,bad=0;
       var base=replace?[]:DB.slice();
+      var existing={};
+      base.forEach(function(x){existing[canon(x.formula)+"|"+x.reagent+"|"+x.reference]=1;});
       for(var i=1;i<rows.length;i++){
         var rec=parseLitRow(rows[i],ix,"r"+Date.now().toString(36)+i+Math.random().toString(36).slice(2,5));
         if(!rec){bad++;continue;}
-        var dup=base.some(function(x){return canon(x.formula)===rec.formula&&x.reagent===rec.reagent&&x.reference===rec.reference;});
-        if(dup){skipped++;continue;}
+        var rk=rec.formula+"|"+rec.reagent+"|"+rec.reference;
+        if(existing[rk]){skipped++;continue;}
+        existing[rk]=1;
         base.push(rec);added++;
       }
       DB=base;save();buildFilters();renderDB();
@@ -3751,6 +3933,7 @@ var DATA_VERSION="";
 function setDataVersion(v){
   DATA_VERSION=v||"";
   try{window.localStorage.setItem("cims_data_version",DATA_VERSION);}catch(e){}
+  idbSet("data_version",DATA_VERSION);
   var el=document.getElementById("dataver");
   if(el)el.textContent=DATA_VERSION?("data version "+DATA_VERSION):"data version unknown";
 }
@@ -3859,28 +4042,53 @@ function sha256Both(text){
    （真实事故：数据的 note 字段全部改成英文后，用户界面里仍显示中文，就是缓存挡住了。）
    所以：快照/本地数据的版本号与缓存版本号不一致时，一律以随程序发布的那份为准。*/
 var BOOT=null;   /* 首装的 Promise；checkUpdate 要等它，否则版本比对基于空版本号 */
+function hydrateFromIDB(){
+  return Promise.all([
+    idbGet("peaks_v3"),
+    idbGet("ions_v2"),
+    idbGet("data_version")
+  ]).then(function(res){
+    var p=res[0],io=res[1],v=res[2];
+    if(!DB.length&&Array.isArray(p)&&p.length){
+      DB=p;
+      DB.forEach(function(r,i){
+        if(!r.id)r.id="r"+i+"_"+Math.random().toString(36).slice(2,7);
+        r.formula=canon(r.formula);
+      });
+      invalidateLitIndex();
+    }
+    if(!IONDB.length&&Array.isArray(io)&&io.length){
+      IONDB=io;
+      invalidateIonIndex();
+    }
+    if(!DATA_VERSION&&v){setDataVersion(v);}
+    if(DB.length||IONDB.length){renderCount();buildFilters();}
+  }).catch(function(){});
+}
 function bootstrapData(){
   var snapVer=(document.getElementById("snap_ver")||{textContent:""}).textContent.trim();
-  return tryFetch(DATA_LOCAL+"data-manifest.json").then(function(t){
-    var mf=JSON.parse(t);
-    var stale=(mf.version&&mf.version!==DATA_VERSION);
-    if(DB.length&&IONDB.length&&!stale)return;      // 缓存有效，直接用
-    return Promise.all([
-      tryFetch(DATA_LOCAL+"cims_peaklist.csv").then(applyLitCSV),
-      tryFetch(DATA_LOCAL+"cims_ionlist.csv").then(applyIonCSV)
-    ]).then(function(){
-      if(stale&&DATA_VERSION)noteRefreshed(DATA_VERSION,mf.version);
-      setDataVersion(mf.version);
+  return hydrateFromIDB().then(function(){
+    return tryFetch(DATA_LOCAL+"data-manifest.json").then(function(t){
+      var mf=JSON.parse(t);
+      var stale=(mf.version&&mf.version!==DATA_VERSION);
+      if(DB.length&&IONDB.length&&!stale)return;      // IDB/缓存有效，直接用
+      return Promise.all([
+        tryFetch(DATA_LOCAL+"cims_peaklist.csv").then(applyLitCSV),
+        tryFetch(DATA_LOCAL+"cims_ionlist.csv").then(applyIonCSV)
+      ]).then(function(){
+        if(stale&&DATA_VERSION)noteRefreshed(DATA_VERSION,mf.version);
+        setDataVersion(mf.version);
+      });
+    }).catch(function(){
+      /* 同源装载失败（单文件版、或 file:// 打开）→ 用内嵌快照 */
+      var stale=(snapVer&&snapVer!==DATA_VERSION);
+      if(DB.length&&IONDB.length&&!stale)return;
+      var a=embeddedCSV("snap_lit"),b=embeddedCSV("snap_ion");
+      if(a)applyLitCSV(a);
+      if(b)applyIonCSV(b);
+      if(stale&&DATA_VERSION)noteRefreshed(DATA_VERSION,snapVer);
+      if(snapVer)setDataVersion(snapVer);
     });
-  }).catch(function(){
-    /* 同源装载失败（单文件版、或 file:// 打开）→ 用内嵌快照 */
-    var stale=(snapVer&&snapVer!==DATA_VERSION);
-    if(DB.length&&IONDB.length&&!stale)return;
-    var a=embeddedCSV("snap_lit"),b=embeddedCSV("snap_ion");
-    if(a)applyLitCSV(a);
-    if(b)applyIonCSV(b);
-    if(stale&&DATA_VERSION)noteRefreshed(DATA_VERSION,snapVer);
-    if(snapVer)setDataVersion(snapVer);
   }).then(function(){renderCount();buildFilters();});
 }
 function noteRefreshed(from,to){

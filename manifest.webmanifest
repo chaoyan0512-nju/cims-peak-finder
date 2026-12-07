@@ -1,8 +1,8 @@
 {
   "name": "CIMS Peak Finder",
   "short_name": "PeakFinder",
-  "description": "化学电离质谱峰查询工具 —— 输入谱图上读到的离子式，查出它在哪篇文献、哪次测量里出现过",
-  "lang": "zh-CN",
+  "description": "Chemical ionisation mass spectrometry (CIMS) peak lookup tool — search ion formulas, neutral molecules, or m/z across curated literature and measured peak lists.",
+  "lang": "en",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
