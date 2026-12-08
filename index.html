@@ -38,44 +38,82 @@ body{
 
 /* ---------- two-column workbench (Layout B) ---------- */
 .workbench{display:grid;grid-template-columns:332px minmax(0,1fr);gap:18px;align-items:start}
-.workbench[hidden]{display:none}
-#pane-q{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;padding:16px;border-radius:4px}
-#pane-r{border-radius:4px;min-width:0;padding:18px 20px}
+.workbench[hidden],.panel[hidden]{display:none}
+#pane-side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;padding:16px;border-radius:4px}
+#pane-r,#pane-sr{border-radius:4px;min-width:0;padding:18px 20px}
 
-/* ---------- sidebar brand masthead ----------
-   完整锁版（标记 + CIMS PEAK FINDER 字标）置顶于左侧工作台；
-   h1 保留为读屏软件隐藏文本，避免与图片字标重复朗读。*/
+/* ---------- sidebar brand header (compact full-width horizontal lockup + mode tabs + stats) ---------- */
 header.top.side-brand{
-  display:flex;flex-direction:column;align-items:flex-start;gap:8px;
-  border-bottom:1.5px solid var(--ink);padding-bottom:13px;margin-bottom:14px;
+  display:flex;flex-direction:column;align-items:stretch;gap:0;
+  border-bottom:1.5px solid var(--ink);padding-bottom:12px;margin-bottom:14px;
 }
-header.top.side-brand img.lockup{
-  flex:none;width:100%;max-width:256px;height:auto;max-height:84px;
-  object-fit:contain;object-position:left center;display:block;
+.brand-lockup{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-mark{flex:none;display:block;cursor:pointer;overflow:visible;user-select:none}
+.brand-mark .pk-bar,.brand-mark .pk-main{
+  transform-box:fill-box;transform-origin:50% 100%;
+  transition:transform .28s cubic-bezier(.22,1,.36,1);
 }
-header.top.side-brand .tagline{min-width:0}
-header.top.side-brand .t1{font-size:14.5px;color:var(--ink);margin:0;font-weight:600;letter-spacing:-.005em;line-height:1.3}
-header.top.side-brand .t2{font-size:12px;color:var(--muted);margin:3px 0 0;line-height:1.35}
+.brand-mark .reticle,.brand-mark .apex-dot,.brand-mark .lock-ring{
+  transform-box:fill-box;transform-origin:50% 50%;
+}
+.brand-mark .reticle{transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.brand-mark .lock-ring{opacity:0}
+.brand-mark .scan-beam{opacity:0;transform:translateX(-34px)}
+.brand-mark:hover .reticle{transform:rotate(45deg) scale(1.06)}
+.brand-mark:hover .pk-main{transform:scaleY(1.05)}
+.brand-mark:hover .pk-bar.b1{transform:scaleY(1.12);transition-delay:.02s}
+.brand-mark:hover .pk-bar.b2{transform:scaleY(.92);transition-delay:.05s}
+.brand-mark:hover .pk-bar.b3{transform:scaleY(1.10);transition-delay:.08s}
+.brand-mark:hover .pk-bar.b4{transform:scaleY(.94);transition-delay:.11s}
+.brand-mark:hover .pk-bar.b5{transform:scaleY(1.12);transition-delay:.14s}
+.brand-mark:hover .pk-bar.b6{transform:scaleY(1.08);transition-delay:.17s}
+.brand-mark.is-searching .scan-beam{animation:pfScanSweep .62s cubic-bezier(.4,0,.2,1) forwards}
+.brand-mark.is-searching .pk-bar{animation:pfBarPulse .52s cubic-bezier(.22,1,.36,1) both}
+.brand-mark.is-searching .pk-bar.b1{animation-delay:.04s}
+.brand-mark.is-searching .pk-bar.b2{animation-delay:.10s}
+.brand-mark.is-searching .pk-bar.b3{animation-delay:.16s}
+.brand-mark.is-searching .pk-bar.b4{animation-delay:.28s}
+.brand-mark.is-searching .pk-bar.b5{animation-delay:.34s}
+.brand-mark.is-searching .pk-bar.b6{animation-delay:.40s}
+.brand-mark.is-searching .pk-main{animation:pfMainPeak .62s cubic-bezier(.22,1,.36,1) .18s both}
+.brand-mark.is-searching .reticle{animation:pfReticleLock .68s cubic-bezier(.22,1,.36,1) .16s both}
+.brand-mark.is-searching .lock-ring{animation:pfLockPing .65s ease-out .42s both}
+.brand-mark.is-searching .apex-dot{animation:pfApexFlash .55s ease-out .36s both}
+@keyframes pfScanSweep{0%{opacity:0;transform:translateX(-30px)}18%{opacity:.85}82%{opacity:.75}100%{opacity:0;transform:translateX(34px)}}
+@keyframes pfBarPulse{0%{transform:scaleY(.55);opacity:.65}55%{transform:scaleY(1.16);opacity:1}100%{transform:scaleY(1);opacity:1}}
+@keyframes pfMainPeak{0%{transform:scaleY(.72)}52%{transform:scaleY(1.09)}100%{transform:scaleY(1)}}
+@keyframes pfReticleLock{0%{transform:rotate(-60deg) scale(1.28);opacity:.75}65%{transform:rotate(6deg) scale(.95);opacity:1}100%{transform:rotate(0deg) scale(1);opacity:1}}
+@keyframes pfLockPing{0%{opacity:.75;transform:scale(.75)}100%{opacity:0;transform:scale(2.05)}}
+@keyframes pfApexFlash{0%{transform:scale(1)}45%{transform:scale(1.65)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.brand-mark *{animation:none!important;transition:none!important}}
+.brand-text{min-width:0;flex:1 1 auto}
+.brand-title{margin:0;line-height:1.05;color:#17345E;font-weight:800;font-size:19px;letter-spacing:.03em;white-space:nowrap}
+.brand-title span{color:var(--accent);font-weight:700;font-size:12.5px;letter-spacing:.11em;margin-left:3px}
+header.top.side-brand .t1{font-size:12.5px;color:var(--ink);margin:4px 0 0;font-weight:650;letter-spacing:-.005em;line-height:1.25}
+header.top.side-brand .t2{font-size:11px;color:var(--muted);margin:2px 0 0;line-height:1.3}
 header.top.side-brand .count{
-  font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.03em;
+  font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.02em;
   line-height:1.45;background:#F4F7F8;border:1px solid var(--line-soft);
-  border-radius:3px;padding:4px 8px;width:100%;
+  border-radius:3px;padding:6px 9px;display:block;margin-top:0;
 }
 .sronly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
   clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
-/* ---------- tabs ---------- */
-nav.tabs{display:flex;gap:2px;margin-bottom:14px;flex-wrap:wrap}
+/* ---------- tabs (placed inside left sidebar between tagline and stats box) ---------- */
+nav.tabs{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap;align-items:stretch}
 nav.tabs button{
-  font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;
-  background:transparent;border:1px solid transparent;border-bottom:none;
-  padding:7px 14px;cursor:pointer;color:var(--muted);border-radius:3px 3px 0 0;
+  font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+  background:#F4F7F8;border:1px solid var(--line);
+  padding:7px 8px;cursor:pointer;color:var(--muted);border-radius:4px;text-align:center;
+  transition:background .12s,color .12s,border-color .12s;
 }
-nav.tabs button:hover{color:var(--ink)}
+nav.tabs button.main-tab{flex:1 1 calc(50% - 3px);white-space:nowrap}
+nav.tabs button:hover{color:var(--ink);border-color:var(--muted);background:#fff}
 nav.tabs button[aria-selected="true"]{
-  background:var(--panel);border-color:var(--line);color:var(--ink);font-weight:600;
-  box-shadow:0 1px 0 0 var(--panel);
+  background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600;
 }
+nav.tabs button.maint-tab{flex:1 1 auto;font-size:10px;padding:5px 6px;background:transparent;border-style:dashed}
+nav.tabs button.maint-tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);border-style:solid;color:#fff}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px}
 
 /* ---------- query bar (compact sidebar) ---------- */
@@ -552,21 +590,107 @@ details.more-tags>summary::-webkit-details-marker{display:none}
 .rpbtn.orbi.on{background:#2E4380;color:#fff;border-color:#2E4380}
 #rulerWrap .rulerctl{margin-top:16px}
 #rulerWrap .ruler{margin-top:10px}
+/* ---------- Spectrum Match (Feature 2) ---------- */
+#pane-sq{margin-top:0}
+textarea#s_paste{width:100%;min-height:132px;padding:9px 10px;border:1.5px solid var(--ink);border-radius:3px;
+  font-family:var(--mono);font-size:12px;line-height:1.5;background:#fff;color:var(--ink);resize:vertical}
+textarea#s_paste:focus{outline:2px solid var(--accent);outline-offset:1px}
+.s-samples{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.s-sbtn{font-family:var(--mono);font-size:10.5px;padding:3px 7px;border:1px solid var(--line);border-radius:3px;
+  background:#F7F9FA;color:var(--muted);cursor:pointer;line-height:1.25}
+.s-sbtn:hover{border-color:var(--accent);color:var(--accent);background:#EEF6F7}
+.s-toolbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.s-mode-seg{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:3px;overflow:hidden;width:100%}
+.s-mode-seg button{font-family:var(--mono);font-size:11px;padding:5px 4px;border:none;border-right:1px solid var(--line);
+  background:#fff;color:var(--muted);cursor:pointer}
+.s-mode-seg button:last-child{border-right:none}
+.s-mode-seg button[aria-pressed="true"]{background:var(--ink);color:#fff;font-weight:600}
+#sReagent{display:flex;flex-wrap:wrap;gap:5px}
+#sType,#sPhase{display:flex;flex-wrap:wrap;gap:5px}
+.s-sumcard{border:1.5px solid var(--ink);border-radius:4px;background:#fff;padding:14px 16px;margin-bottom:16px}
+.s-sumtop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.s-sumtitle{font-family:var(--mono);font-size:15px;font-weight:650;color:var(--ink)}
+.s-rank-tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+.s-rank-tbl th{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.s-rank-tbl td{padding:8px 8px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+.s-rank-tbl tr.s-row{cursor:pointer;transition:background .1s}
+.s-rank-tbl tr.s-row:hover td{background:#F5F9FA}
+.s-rank-tbl tr.s-row.active td{background:#EAF4F5}
+.s-rank-tbl tr.s-row.active td:first-child{box-shadow:inset 3.5px 0 0 0 var(--accent)}
+.s-barwrap{width:92px;height:6px;background:var(--line-soft);border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:6px}
+.s-barfill{height:100%;background:var(--accent);border-radius:3px}
+.s-barfill.rankonly{background:#8A5A00}
+.s-score{font-family:var(--mono);font-weight:650;font-size:12.5px;color:var(--ink)}
+.s-subscore{font-family:var(--mono);font-size:10.5px;color:var(--muted);display:block;margin-top:1px}
+.s-typepill{font-family:var(--mono);font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;
+  padding:1px 6px;border-radius:2px;white-space:nowrap;display:inline-block}
+.s-typepill.chamber{background:#E8F1F2;color:#0F5257}
+.s-typepill.pmf{background:#F3ECF8;color:#5B3E86}
+.s-mirror{margin-top:14px;border:1px solid var(--line);border-radius:4px;background:#FAFBFC;padding:12px 14px 8px}
+.s-mirror svg{width:100%;height:310px;display:block;overflow:visible}
+.s-mirror text{font-family:var(--mono);font-size:9.5px;fill:var(--muted)}
+.s-mirror text.mlbl{font-size:9.5px;fill:var(--ink)}
+.s-mirror text.mlbl.miss{fill:#8A5A00}
+.s-mirror text.mlbl.uonly{fill:#67727A}
+.s-mirror .mstick{cursor:pointer}
+.s-mctl{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:16px;
+  padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line-soft)}
+.s-legend{display:inline-flex;gap:12px;align-items:center;font-family:var(--mono);font-size:10.5px;color:var(--muted);flex-wrap:wrap}
+.s-legitem{display:inline-flex;align-items:center;gap:5px}
+.s-legsw{display:inline-block;width:12px;height:3px;border-radius:1px}
+.s-meta{background:#F6FAFB;border:1px solid #D5E4E6;border-left:3px solid var(--accent);border-radius:0 4px 4px 0;
+  padding:10px 13px;margin-top:12px;font-size:12.5px;line-height:1.55}
+.s-meta-grid{display:flex;gap:8px 16px;flex-wrap:wrap;margin-top:5px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.s-meta-grid b{color:var(--ink)}
+.s-ftabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 8px}
+.s-ftab{font-family:var(--mono);font-size:11px;padding:4px 9px;border:1px solid var(--line);border-radius:3px;
+  background:#fff;color:var(--muted);cursor:pointer}
+.s-ftab[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.s-st{font-family:var(--mono);font-size:10px;padding:1px 6px;border-radius:2px;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
+.s-st.matched{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.s-st.missing{background:#FFF4E5;color:#8A5A00}
+.s-st.only{background:var(--line-soft);color:var(--muted)}
+.s-insp{font-family:var(--mono);font-size:11px;color:var(--accent);background:#EEF6F7;border:1px solid #C8E0E2;
+  padding:2px 7px;border-radius:3px;cursor:pointer;white-space:nowrap}
+.s-insp:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.s-libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:11px;margin-top:10px}
+.s-libcard{border:1px solid var(--line);border-radius:4px;background:#fff;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.s-libcard:hover{border-color:var(--muted)}
+.s-libcard.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.s-libtitle{font-weight:650;font-size:13.5px;color:var(--ink);line-height:1.35}
+.s-libmeta{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.45}
+.s-libacts{display:flex;gap:6px;margin-top:auto;padding-top:6px;flex-wrap:wrap}
+.s-paperchips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+.s-pchip{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:3px;background:#F4F7F8;border:1px solid var(--line-soft);color:var(--ink)}
+.s-pchip b{color:var(--accent)}
+tr.s-hl td{background:#FFF8E6!important}
+
+.s-drop{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  padding:10px 12px;border:1.5px dashed var(--accent);border-radius:4px;background:#F3F9FA;
+  color:var(--accent);font-family:var(--mono);font-size:12px;font-weight:600;cursor:pointer;
+  transition:background .12s,border-color .12s}
+.s-drop:hover{background:#E5F3F4;border-style:solid}
+.s-reag-info{font-family:var(--mono);font-size:11px;color:var(--muted);background:#F7F9FA;
+  border:1px solid var(--line-soft);border-radius:3px;padding:6px 8px;line-height:1.45;margin-top:6px}
+.s-reag-info b{color:var(--ink)}
+.s-typepill.umr{background:#FFF4E5;color:#8A5A00}
+.s-typepill.hr{background:#E8F1F2;color:#0F5257}
+.s-sel{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:3px;
+  font-family:var(--mono);font-size:12px;background:#fff;color:var(--ink)}
+
 @media (max-width:1020px){
   .workbench{grid-template-columns:1fr}
-  #pane-q{position:static;max-height:none;overflow:visible}
-  header.top.side-brand{flex-direction:row;align-items:center;flex-wrap:wrap;gap:16px}
-  header.top.side-brand img.lockup{width:auto;max-height:76px}
-  header.top.side-brand .tagline{flex:1 1 200px}
-  header.top.side-brand .count{width:auto;margin-left:auto}
+  #pane-side{position:static;max-height:none;overflow:visible}
   #fReagent{display:flex;flex-wrap:wrap;gap:6px}
   .side-foot{flex-direction:row;align-items:center;flex-wrap:wrap;gap:10px}
   .side-foot .btn.upd{width:auto}
 }
 @media (max-width:640px){
   .wrap{padding:12px 10px 60px}
-  header.top.side-brand img.lockup{max-height:62px}
-  header.top.side-brand .count{margin-left:0;width:100%}
+  .brand-mark{width:52px;height:52px}
+  .brand-title{font-size:17.5px}
+  .brand-title span{font-size:11.5px}
   .qfield input{font-size:16px}
   .hit-head .props{margin-left:0;width:100%}
 }
@@ -585,21 +709,66 @@ details.more-tags>summary::-webkit-details-marker{display:none}
 <div class="wrap">
 
 <div class="workbench" id="workbench">
-<!-- ============ QUERY (LEFT STICKY SIDEBAR) ============ -->
-<section class="panel" id="pane-q">
+<!-- ============ LEFT STICKY SIDEBAR (BRAND + MODE TABS + CONTROLS) ============ -->
+<section class="panel" id="pane-side">
   <header class="top side-brand">
-    <img class="lockup" src="logo-lockup.png" alt="CIMS Peak Finder"
-         onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='assets/logo-lockup.png';}else{this.style.display='none';}">
-    <!-- 字标在图里，所以 h1 隐藏起来只留给读屏软件与搜索引擎；
-         图片本身带 alt，两者不重复朗读。 -->
-    <h1 class="sronly">CIMS Peak Finder</h1>
-    <div class="tagline">
-      <p class="t1">For Better Peak Identification</p>
-      <p class="t2">— Developed by CIMS group in Nanjing University</p>
+    <div class="brand-lockup">
+      <svg id="brandLogo" class="brand-mark" width="60" height="60" viewBox="0 0 76 76" role="img" aria-label="CIMS Peak Finder" onclick="pulseBrandLogo()">
+        <defs>
+          <linearGradient id="pfLensRing" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#1E467A"/><stop offset="55%" stop-color="#17345E"/><stop offset="100%" stop-color="#14666B"/>
+          </linearGradient>
+          <radialGradient id="pfLensTint" cx="42%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#EEF5F7"/>
+          </radialGradient>
+          <linearGradient id="pfPeakGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#22A699"/><stop offset="54%" stop-color="#14666B"/><stop offset="100%" stop-color="#17345E"/>
+          </linearGradient>
+          <linearGradient id="pfBeamGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#14666B" stop-opacity="0"/><stop offset="65%" stop-color="#22A699" stop-opacity="0.28"/><stop offset="100%" stop-color="#22A699" stop-opacity="0.72"/>
+          </linearGradient>
+          <clipPath id="pfLensClip"><circle cx="34" cy="34" r="24.5"/></clipPath>
+        </defs>
+        <line x1="53.5" y1="53.5" x2="67" y2="67" stroke="#17345E" stroke-width="6.4" stroke-linecap="round"/>
+        <line x1="52.2" y1="52.2" x2="56.2" y2="56.2" stroke="#14666B" stroke-width="4.2" stroke-linecap="round"/>
+        <circle cx="34" cy="34" r="26.5" fill="url(#pfLensTint)"/>
+        <g clip-path="url(#pfLensClip)">
+          <rect class="scan-beam" x="24" y="8" width="12" height="52" fill="url(#pfBeamGrad)"/>
+          <line x1="10" y1="49.5" x2="58" y2="49.5" stroke="#B6C6CE" stroke-width="1.3"/>
+          <rect class="pk-bar b1" x="15.5" y="40.5" width="2.4" height="9" rx="1.1" fill="#4672AA"/>
+          <rect class="pk-bar b2" x="20.3" y="32.5" width="2.5" height="17" rx="1.1" fill="#2B5FA8"/>
+          <rect class="pk-bar b3" x="25.2" y="37.5" width="2.4" height="12" rx="1.1" fill="#3B6AA6"/>
+          <path class="pk-main" d="M 28.8 49.5 C 31.4 49.2, 32.6 44.5, 33.3 23.5 C 33.6 17.6, 34.4 17.6, 34.7 23.5 C 35.4 44.5, 36.6 49.2, 39.2 49.5 Z" fill="url(#pfPeakGrad)"/>
+          <rect class="pk-bar b4" x="40.8" y="35.5" width="2.4" height="14" rx="1.1" fill="#3B6AA6"/>
+          <rect class="pk-bar b5" x="45.7" y="30.5" width="2.5" height="19" rx="1.1" fill="#2B5FA8"/>
+          <rect class="pk-bar b6" x="50.6" y="40.0" width="2.4" height="9.5" rx="1.1" fill="#4672AA"/>
+        </g>
+        <circle cx="34" cy="34" r="26.5" fill="none" stroke="url(#pfLensRing)" stroke-width="3.2"/>
+        <circle class="lock-ring" cx="34" cy="19" r="7.5" fill="none" stroke="#1E9E8E" stroke-width="1.6"/>
+        <g class="reticle">
+          <circle cx="34" cy="19" r="7.2" fill="none" stroke="#17345E" stroke-width="1.35"/>
+          <line x1="34" y1="8.8" x2="34" y2="13.2" stroke="#17345E" stroke-width="1.4" stroke-linecap="round"/>
+          <line x1="34" y1="24.8" x2="34" y2="28.6" stroke="#17345E" stroke-width="1.4" stroke-linecap="round"/>
+          <line x1="23.8" y1="19" x2="28.2" y2="19" stroke="#17345E" stroke-width="1.4" stroke-linecap="round"/>
+          <line x1="39.8" y1="19" x2="44.2" y2="19" stroke="#17345E" stroke-width="1.4" stroke-linecap="round"/>
+        </g>
+        <circle class="apex-dot" cx="34" cy="19" r="2.1" fill="#22A699"/>
+      </svg>
+      <div class="brand-text">
+        <h1 class="brand-title">CIMS<span>PEAK FINDER</span></h1>
+        <p class="t1">For Better Peak Identification</p>
+        <p class="t2">— CIMS group · Nanjing University</p>
+      </div>
     </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" id="tab-q" class="main-tab" aria-selected="true" onclick="showTab('q')">Single Peak</button>
+      <button role="tab" id="tab-s" class="main-tab" aria-selected="false" onclick="showTab('s')">Spectrum Match</button>
+</nav>
     <span class="count" id="dbcount"></span>
   </header>
 
+  <!-- Single Peak controls -->
+  <div id="pane-q">
   <div class="qrow">
     <div class="qfield">
       <input id="q" placeholder="C10H16NO11-  or  339" autocomplete="off" spellcheck="false">
@@ -655,6 +824,67 @@ details.more-tags>summary::-webkit-details-marker{display:none}
       </div>
     </div>
   </details>
+  </div>
+
+  <!-- Spectrum Match controls (in the same left sidebar) -->
+  <div id="pane-sq" hidden>
+  <div class="qrow">
+    <span class="flabel">Upload 2-Column CSV (Formula, Abundance)</span>
+    <button type="button" class="s-drop" onclick="document.getElementById('s_file').click()">↑ Choose CSV file (.csv)</button>
+    <input type="file" id="s_file" accept=".csv" hidden onchange="importSpectrumFile(event)">
+    <textarea id="s_paste" spellcheck="false" oninput="onSpecInput()"
+      placeholder="2-column CSV (formula, signal / conc / share):&#10;formula,signal&#10;C6H8NO8-,14.1&#10;C5H6NO11-,11.0&#10;C6H6NO5-,10.0"></textarea>
+    <div class="s-toolbar">
+      <button type="button" class="s-sbtn" onclick="clearSpectrum()">Clear</button>
+      <span class="qmode" id="s_mode" style="margin-left:auto">awaiting 2-col CSV</span>
+    </div>
+    <div class="s-samples">
+      <span class="flabel" style="width:100%">Quick quantitative demos</span>
+      <button type="button" class="s-sbtn" onclick="loadSampleSpectrum('molteni2018_benzene_oh')">Benzene+OH (NO3⁻)</button>
+      <button type="button" class="s-sbtn" onclick="loadSampleSpectrum('molteni2018_toluene_oh')">Toluene+OH (NO3⁻)</button>
+      <button type="button" class="s-sbtn" onclick="loadSampleSpectrum('molteni2018_naphthalene_oh')">Naphthalene+OH (NO3⁻)</button>
+      <button type="button" class="s-sbtn" onclick="loadSampleSpectrum('hammes2019_limonene_gas')">Limonene (CH3COO⁻)</button>
+    </div>
+  </div>
+
+  <div class="rsel">
+    <span class="flabel">Input Reagent Ion (for Neutral Restoration)</span>
+    <select id="s_reag_in" class="s-sel" onchange="onSpecInput();runSpectrumCompare()">
+      <option value="auto">Auto-detect from formulas (recommended)</option>
+      <option value="NO3-">NO₃⁻ nitrate</option>
+      <option value="I-">I⁻ iodide</option>
+      <option value="CH3COO-">CH₃COO⁻ acetate</option>
+      <option value="Br-">Br⁻ bromide</option>
+      <option value="H3O+">H₃O⁺ proton transfer</option>
+      <option value="NH4+">NH₄⁺ ammonium</option>
+      <option value="C4H12N+">C₄H₁₂N⁺ protonated butylamine</option>
+      <option value="neutral">Already neutral formulas (no subtraction)</option>
+    </select>
+    <div class="s-reag-info" id="s_reag_info">Measured formulas are automatically restored to <b>neutral parent molecules</b> for cross-reagent comparison.</div>
+  </div>
+
+  <div class="fsec" style="margin-top:12px;padding-top:10px">
+    <div class="rsel" style="margin-top:0">
+      <span class="flabel">Reference Reagent Filter</span>
+      <span id="sReagent"></span>
+    </div>
+    <div class="rsel tight">
+      <span class="flabel">Reference Phase</span>
+      <span id="sPhase"></span>
+    </div>
+    <div class="rsel tight">
+      <span class="flabel">Reference Resolution</span>
+      <span id="sRes"></span>
+    </div>
+  </div>
+
+  <div class="qact" style="margin-top:14px">
+    <button type="button" class="go" onclick="runSpectrumCompare()">Compare Spectrum</button>
+  </div>
+  <div style="margin-top:10px">
+    <span class="flabel" id="s_refcount" style="text-transform:none;letter-spacing:0;line-height:1.4"></span>
+  </div>
+  </div>
 
   <!-- 更新数据库留在左侧栏底部，随时可点且不占用主结果首屏高度 -->
   <div class="side-foot">
@@ -664,7 +894,7 @@ details.more-tags>summary::-webkit-details-marker{display:none}
   </div>
 </section>
 
-<!-- ============ RESULT (RIGHT MAIN STAGE) ============ -->
+<!-- ============ RESULT (RIGHT MAIN STAGE — SINGLE PEAK) ============ -->
 <section class="panel" id="pane-r">
   <h2 class="sec">Result</h2>
   <!-- 输入解释上的告警（漏写电荷符号、试剂离子与离子式不符）。放最上面： -->
@@ -702,12 +932,43 @@ details.more-tags>summary::-webkit-details-marker{display:none}
     <div id="results"></div>
   </div>
 </section>
-</div>
+
+<!-- ============ SPECTRUM MATCH (RIGHT MAIN STAGE) ============ -->
+<section class="panel" id="pane-sr" hidden>
+  <h2 class="sec">Spectrum Verification &amp; Reference Comparison</h2>
+  <div id="s_summary"></div>
+  <div id="s_ranking"></div>
+  <div id="s_mirrorWrap" hidden>
+    <div class="s-mctl">
+      <span class="flabel">Y-Scale</span>
+      <span class="rpresets" id="s_scale">
+        <button type="button" class="rpbtn on" data-sc="linear" onclick="setMirrorScale('linear')">Linear</button>
+        <button type="button" class="rpbtn" data-sc="sqrt" onclick="setMirrorScale('sqrt')">√ Sqrt</button>
+      </span>
+      <span class="zoom">
+        <span class="flabel">Zoom</span>
+        <button type="button" onclick="mirrorZoom(1/1.6)" title="Zoom in">＋</button>
+        <button type="button" onclick="mirrorZoom(1.6)" title="Zoom out">−</button>
+        <button type="button" onclick="mirrorZoom(0)" title="Fit to spectrum">fit</button>
+        <span class="zlev" id="s_zlev"></span>
+      </span>
+      <span class="s-legend" style="margin-left:auto">
+        <span class="s-legitem"><span class="s-legsw" style="background:#2B5FA8;height:4px"></span>Your spectrum (top, blue)</span>
+        <span class="s-legitem"><span class="s-legsw" style="background:#C83E3B;height:4px"></span>Reference (bottom, red)</span>
+      </span>
+    </div>
+    <div id="s_mirror"></div>
+  </div>
+  <div id="s_align"></div>
+  <div id="s_dbverify"></div>
+  <div id="s_library"></div>
+</section>
 
 <!-- ============ ADD ============ -->
 <!-- ============ DATABASE ============ -->
 <!-- ============ IMPORT / EXPORT ============ -->
-</div>
+</div><!-- /.workbench -->
+</div><!-- /.wrap -->
 
 <script>
 "use strict";
@@ -1077,20 +1338,41 @@ function renderCount(){
     : "Literature — empty";
   var pls={};IONDB.forEach(function(r){pls[r.peaklist_file]=1;});
   var b=IONDB.length?"　｜　Ion library "+IONDB.length+" ions / "+Object.keys(pls).length+" peak lists":"";
-  document.getElementById("dbcount").textContent=a+b;
+  var c=REFSPECTRA.length?"　｜　"+REFSPECTRA.length+" quant ref spectra":"";
+  var dbEl=document.getElementById("dbcount");
+  if(dbEl)dbEl.textContent=a+b+c;
+  var srEl=document.getElementById("s_refcount");
+  if(srEl){
+    var qPeaks=0;REFSPECTRA.forEach(function(sp){qPeaks+=(sp.isUMR?sp.umrPeaks.length:sp.neutralPeaks.length);});
+    srEl.textContent=REFSPECTRA.length
+      ? (REFSPECTRA.length+" quant ref spectra ("+qPeaks+" neutrals/bins) · "+DB.length+" lit · "+IONDB.length+" ions")
+      : ("Reference spectra not loaded · "+DB.length+" lit · "+IONDB.length+" ions");
+  }
 }
 
 /* ---------------- 标签页 ---------------- */
 var MAINT=!!document.getElementById("pane-a");
+var ACTIVE_TAB="q";
 function showTab(t){
-  var wb=document.getElementById("workbench");
-  if(wb)wb.hidden=(t!=="q");
-  ["q","a","d","i"].forEach(function(k){
-    var p=document.getElementById("pane-"+k),b=document.getElementById("tab-"+k);
-    if(p)p.hidden=(k!==t);
+  ACTIVE_TAB=t;
+  var pq=document.getElementById("pane-q");
+  if(pq)pq.hidden=(t!=="q");
+  var psq=document.getElementById("pane-sq");
+  if(psq)psq.hidden=(t!=="s");
+  var pr=document.getElementById("pane-r");
+  if(pr)pr.hidden=(t!=="q");
+  var psr=document.getElementById("pane-sr");
+  if(psr)psr.hidden=(t!=="s");
+  ["q","s","a","d","i"].forEach(function(k){
+    var b=document.getElementById("tab-"+k);
     if(b)b.setAttribute("aria-selected",k===t?"true":"false");
+    if(k!=="q"&&k!=="s"){
+      var p=document.getElementById("pane-"+k);
+      if(p)p.hidden=(k!==t);
+    }
   });
   if(t==="d")renderDB();
+  if(t==="s"){buildSpecFilters();renderSpectrumTab();}
 }
 
 /* ---------------- 筛选器 ---------------- */
@@ -2431,7 +2713,22 @@ function renderMassInterp(iv,c,ppm){
 
 /* ---------------- 查询状态与入口 ---------------- */
 var lastHits=[],candIdx=0,NEU_CHAN_IDX=0,MASS_FOCUS_MZ=null;
-function runQuery(){candIdx=0;NEU_CHAN_IDX=0;MASS_FOCUS_MZ=null;RULER_CTR=null;RULER_SPAN=null;runQueryInner();}
+var _logoTimer=null;
+function pulseBrandLogo(){
+  var el=document.getElementById("brandLogo");
+  if(!el||!el.classList)return;
+  clearTimeout(_logoTimer);
+  el.classList.remove("is-searching");
+  try{void el.getBoundingClientRect();}catch(e){}
+  el.classList.add("is-searching");
+  _logoTimer=setTimeout(function(){if(el&&el.classList)el.classList.remove("is-searching");},1150);
+}
+function runQuery(){
+  candIdx=0;NEU_CHAN_IDX=0;MASS_FOCUS_MZ=null;RULER_CTR=null;RULER_SPAN=null;
+  var qEl=document.getElementById("q");
+  if(qEl&&String(qEl.value||"").trim())pulseBrandLogo();
+  runQueryInner();
+}
 function pickCand(i){candIdx=i;RULER_CTR=null;RULER_SPAN=null;runQueryInner();}
 function pickNeuChan(i){NEU_CHAN_IDX=i;RULER_CTR=null;RULER_SPAN=null;runQueryInner();}
 function setMassFocus(mz){if(!isFinite(mz))return;MASS_FOCUS_MZ=mz;runQueryInner();}
@@ -3987,6 +4284,1250 @@ function applyIonCSV(text){
   return out.length;
 }
 
+/* ================= Feature 2: 谱图验证对比（参考谱库归因 + 镜像谱图 + 全库批量核验） ================= */
+var REF_COLS=["spectrum_id","spectrum_type","label","precursor","precursor_formula","oxidant","nox_regime",
+              "reagent","phase","setting","biome","instrument","environment","reference","doi","locator",
+              "hom_yield_pct","band_split","rank","ion_raw","ion_formula","neutral_formula","detection",
+              "mz_reported","mz_calc","signal_pct","explained_sum_pct","note","mass_resolution","mass_axis"];
+var REFDB=[],ALL_REFSPECTRA=[],REFSPECTRA=[],REFSPECTRA_BY_ID={},EXCLUDED_NO_ABUNDANCE=0;
+
+function loadRefSpectra(){
+  var raw=null;
+  try{raw=window.localStorage.getItem("cims_ref_v1");}catch(e){}
+  if(raw){try{REFDB=JSON.parse(raw);}catch(e){REFDB=[];}}
+  rebuildRefSpectra();
+}
+function saveRefSpectra(){
+  rebuildRefSpectra();
+  persistTable("ref_v1","cims_ref_v1",[],REFDB);
+  renderCount();
+}
+function applyRefCSV(text){
+  var rows=parseCSV(text);
+  if(rows.length<2)return 0;
+  var head=rows[0].map(function(h){return h.trim().toLowerCase();});
+  var ix={};REF_COLS.forEach(function(k){ix[k]=head.indexOf(k);});
+  if(ix.spectrum_id<0)return 0;
+  var out=[];
+  for(var i=1;i<rows.length;i++){
+    var r=rows[i];
+    function g(k){return ix[k]>=0&&r[ix[k]]!=null?String(r[ix[k]]).trim():"";}
+    var sid=g("spectrum_id");
+    if(!sid)continue;
+    var ionF=g("ion_formula"),neuF=g("neutral_formula");
+    out.push({
+      spectrum_id:sid,spectrum_type:g("spectrum_type"),label:g("label"),
+      precursor:g("precursor"),precursor_formula:g("precursor_formula"),
+      oxidant:g("oxidant"),nox_regime:g("nox_regime"),
+      reagent:g("reagent"),phase:g("phase").toLowerCase(),
+      setting:g("setting").toLowerCase(),biome:g("biome").toLowerCase(),
+      instrument:g("instrument"),environment:g("environment"),
+      reference:g("reference"),doi:g("doi"),locator:g("locator"),
+      hom_yield_pct:g("hom_yield_pct"),band_split:g("band_split"),
+      rank:g("rank"),ion_raw:g("ion_raw"),
+      ion_formula:ionF?canon(ionF):"",neutral_formula:neuF?canon(neuF):"",
+      detection:(g("detection")||"adduct").toLowerCase(),
+      mz_reported:g("mz_reported"),mz_calc:g("mz_calc"),
+      signal_pct:g("signal_pct"),explained_sum_pct:g("explained_sum_pct"),
+      note:g("note"),
+      mass_resolution:g("mass_resolution").toUpperCase(),
+      mass_axis:g("mass_axis").toLowerCase()
+    });
+  }
+  if(out.length){REFDB=out;saveRefSpectra();}
+  return out.length;
+}
+function rebuildRefSpectra(){
+  var map={},order=[];
+  for(var i=0;i<REFDB.length;i++){
+    var r=REFDB[i],sid=r.spectrum_id;
+    if(!sid)continue;
+    if(!map[sid]){
+      map[sid]={
+        id:sid,type:r.spectrum_type||"chamber_single_precursor",
+        label:r.label||sid,precursor:r.precursor||"",precursor_formula:r.precursor_formula||"",
+        oxidant:r.oxidant||"",nox_regime:r.nox_regime||"",
+        reagent:r.reagent||"",phase:r.phase||"",setting:r.setting||"",biome:r.biome||"",
+        instrument:r.instrument||"",environment:r.environment||"",
+        reference:r.reference||"",doi:r.doi||"",locator:r.locator||"",
+        hom_yield_pct:r.hom_yield_pct||"",band_split:r.band_split||"",
+        explained_sum_pct:r.explained_sum_pct||"",
+        mass_resolution:r.mass_resolution||"",mass_axis:r.mass_axis||"",
+        peaks:[]
+      };
+      order.push(map[sid]);
+    }
+    var mz=parseFloat(r.mz_calc||r.mz_reported);
+    var neuCanon=r.neutral_formula?canon(r.neutral_formula):"";
+    var neuMass=NaN;
+    if(neuCanon){
+      var na=parseFormula(neuCanon);
+      if(na){
+        neuMass=fmass(na);
+        if(!isFinite(mz))mz=ionMz(neuMass,r.reagent,r.detection);
+      }
+    }
+    var sig=r.signal_pct!==""&&r.signal_pct!=null?parseFloat(r.signal_pct):NaN;
+    var rk=parseInt(r.rank,10);
+    map[sid].peaks.push({
+      rank:isFinite(rk)?rk:(map[sid].peaks.length+1),
+      ion_raw:r.ion_raw||r.ion_formula,
+      ion_formula:r.ion_formula?canon(r.ion_formula):"",
+      neutral_formula:neuCanon,
+      neutralMass:isFinite(neuMass)?neuMass:NaN,
+      detection:r.detection||"adduct",
+      mz:isFinite(mz)?mz:0,
+      signal_pct:isFinite(sig)?sig:null,
+      note:r.note||""
+    });
+  }
+  var quant=[],qMap={};
+  order.forEach(function(sp){
+    sp.peaks.sort(function(a,b){return a.rank-b.rank;});
+    var hasSig=sp.peaks.some(function(p){return p.signal_pct!==null&&p.signal_pct>0;});
+    sp.hasIntensity=hasSig;
+    /* 判断是否为早期文献的 UMR（单位质量分辨）参考谱 */
+    var anyFormula=sp.peaks.some(function(p){return !!(p.neutral_formula||p.ion_formula);});
+    sp.isUMR=(sp.mass_resolution==="UMR")||/umr/i.test(sp.type)||(!anyFormula&&sp.peaks.length>0);
+    sp.resolution=sp.isUMR?"UMR":"HR";
+    sp.umrAxis=sp.mass_axis||((sp.isUMR&&!anyFormula)?"ion":"neutral");
+    sp.totalSig=0;
+    sp.peaks.forEach(function(p){if(p.signal_pct!==null&&p.signal_pct>0)sp.totalSig+=p.signal_pct;});
+    if(!hasSig)return;
+
+    /* 统一聚合为中性原始分子（HR）或整数质量箱（UMR），归一化相对丰度为 100% */
+    if(sp.isUMR){
+      var uMap={},uList=[];
+      sp.peaks.forEach(function(p){
+        if(!(p.signal_pct>0))return;
+        var mVal=(sp.umrAxis==="neutral"&&isFinite(p.neutralMass))?p.neutralMass:p.mz;
+        if(!isFinite(mVal)||mVal<=0)return;
+        var bin=Math.round(mVal);
+        if(!uMap[bin]){
+          uMap[bin]={key:String(bin),umrMass:bin,mz:bin,signal:0,
+            ion_formula:p.ion_formula||"",neutral_formula:p.neutral_formula||"",note:p.note||""};
+          uList.push(uMap[bin]);
+        }
+        uMap[bin].signal+=p.signal_pct;
+      });
+      var sumU=0;uList.forEach(function(x){sumU+=x.signal;});
+      uList.forEach(function(x){x.relPct=sumU?(x.signal/sumU*100):0;});
+      uList.sort(function(a,b){return a.umrMass-b.umrMass;});
+      sp.umrPeaks=uList;
+      sp.neutralPeaks=[];
+    }else{
+      var nMap={},nList=[];
+      sp.peaks.forEach(function(p){
+        if(!(p.signal_pct>0))return;
+        var nf=p.neutral_formula;
+        if(!nf&&p.ion_formula){
+          var ia=parseFormula(p.ion_formula);
+          var rst=ia?restorePeakForSpectrum(p.ion_raw||p.ion_formula,ia,sp.reagent):null;
+          if(rst)nf=rst.formula;
+        }
+        if(!nf)return;
+        var na=parseFormula(nf),nm=na?fmass(na):p.neutralMass;
+        if(!nMap[nf]){
+          nMap[nf]={key:nf,neutral:nf,neutralMass:nm,neutralNom:Math.round(nm),
+            ion_formula:p.ion_formula,mz:p.mz,signal:0,channels:[],note:p.note||""};
+          nList.push(nMap[nf]);
+        }
+        nMap[nf].signal+=p.signal_pct;
+        if(p.detection&&nMap[nf].channels.indexOf(p.detection)<0)nMap[nf].channels.push(p.detection);
+        if(!nMap[nf].note&&p.note)nMap[nf].note=p.note;
+      });
+      var sumN=0;nList.forEach(function(x){sumN+=x.signal;});
+      nList.forEach(function(x){x.relPct=sumN?(x.signal/sumN*100):0;});
+      nList.sort(function(a,b){return a.neutralMass-b.neutralMass;});
+      sp.neutralPeaks=nList;
+      sp.umrPeaks=[];
+    }
+    quant.push(sp);
+    qMap[sp.id]=sp;
+  });
+  ALL_REFSPECTRA=order;
+  REFSPECTRA=quant;
+  REFSPECTRA_BY_ID=qMap;
+  EXCLUDED_NO_ABUNDANCE=order.length-quant.length;
+}
+
+/* 谱图对比 UI 状态 */
+var SPEC_FILT_R="";        // "" = All reagents (cross-reagent via neutrals)
+var SPEC_FILT_PHASE="";    // "" | gas | particle
+var SPEC_FILT_RES="";      // "" | HR | UMR
+var SPEC_SORT="cosine";    // cosine | pearson | overlap | refsig
+var SPEC_ALIGN_FILT="all"; // all | matched | missing | only
+var SPEC_ACTIVE_ID=null;
+var SPEC_MIRROR_SCALE="linear"; // linear | sqrt
+var SPEC_LAST_USER=null,SPEC_LAST_RESULTS=null,SPEC_LAST_DBV=null;
+var MIRROR_CTR=null,MIRROR_SPAN=null,MIRROR_DATA=null,MIRROR_VIEW=null,MIRROR_DRAG=null;
+
+function specIsNum(s){
+  return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?%?$/.test(String(s||"").trim());
+}
+function specNumVal(s){
+  return parseFloat(String(s||"").trim().replace(/%$/,""));
+}
+
+/* 根据实际分子式集合自动推断试剂离子（支持 NO3- / I- / CH3COO- / Br- / H3O+ / NH4+ / C4H12N+ / neutral） */
+function detectSpectrumReagent(rawRows){
+  var n=rawRows.length;
+  if(!n)return {reagent:"neutral",reason:"no peaks"};
+  var cI=0,cBr=0,cNO3=0,cPos=0,cNeg=0,cNH4=0,cBA=0,cOddHNoN=0,cNeutralDB=0,cIonDB=0;
+  var litIdx=ensureLitIndex(),ionIdx=ensureIonIndex();
+  rawRows.forEach(function(row){
+    var a=row.atoms,chg=row.charge,f=hill(a);
+    if(chg>0)cPos++;else if(chg<0)cNeg++;
+    if((a.I||0)>=1)cI++;
+    if((a.Br||0)>=1)cBr++;
+    if((a.N||0)>=1&&(a.O||0)>=3)cNO3++;
+    if((a.N||0)>=1&&(a.H||0)>=4){
+      var s1=atomsSub(a,{N:1,H:4});
+      if(s1&&rdbe(s1,{amineN:true})>=0)cNH4++;
+    }
+    if((a.C||0)>=4&&(a.H||0)>=12&&(a.N||0)>=1){
+      var s2=atomsSub(a,{C:4,H:12,N:1});
+      if(s2&&rdbe(s2,{amineN:true})>=0)cBA++;
+    }
+    if(((a.H||0)%2===1)&&!(a.N||0))cOddHNoN++;
+    if(litIdx.byNeu[f])cNeutralDB++;
+    if(ionIdx.byIon[f]||litIdx.byIon[f])cIonDB++;
+  });
+  if(cI/n>=0.4)return {reagent:"I-",reason:cI+"/"+n+" peaks contain I"};
+  if(cBr/n>=0.4)return {reagent:"Br-",reason:cBr+"/"+n+" peaks contain Br"};
+  if(cPos>0&&cPos>=cNeg){
+    if(cBA/n>=0.5)return {reagent:"C4H12N+",reason:cBA+"/"+n+" positive ions match C4H12N+ adducts"};
+    if(cNH4/n>=0.5)return {reagent:"NH4+",reason:cNH4+"/"+n+" positive ions match NH4+ adducts"};
+    return {reagent:"H3O+",reason:cPos+"/"+n+" positive protonated [M+H]+ ions"};
+  }
+  if(cNO3/n>=0.4&&(cNeg>0||cIonDB>=cNeutralDB)){
+    return {reagent:"NO3-",reason:cNO3+"/"+n+" peaks contain NO3 atoms"};
+  }
+  if(cNeg>0&&cOddHNoN/n>=0.4){
+    return {reagent:"CH3COO-",reason:cOddHNoN+"/"+n+" deprotonated [M−H]− organic acid anions"};
+  }
+  if(cNeg>0)return {reagent:"NO3-",reason:cNeg+"/"+n+" negative ions"};
+  if(cIonDB>cNeutralDB&&cNO3/n>=0.3)return {reagent:"NO3-",reason:cNO3+"/"+n+" peaks match NO3− ion library"};
+  return {reagent:"neutral",reason:"unsigned closed-shell neutral formulas"};
+}
+
+/* 依据试剂离子规则把单条实测离子确定性还原为中性原始分子：
+   注意乙酸根 CH3COO- 以脱质子 [M−H]− 为主通道（除非原文显式写出 CH3COO / C2H3O2 团簇），
+   避免把 C8H11O4- 误减 C2H3O2 而破坏原始分子。*/
+function restorePeakForSpectrum(raw,atoms,rid){
+  if(!atoms)return null;
+  if(!rid||rid==="neutral"){
+    var nf0=hill(atoms),nm0=fmass(atoms);
+    return {atoms:atoms,formula:nf0,mass:nm0,det:"neutral",ionMz:nm0};
+  }
+  if(rid==="CH3COO-"&&!/CH3COO|C2H3O2/i.test(String(raw||""))){
+    var depA=atomsAdd(atoms,{H:1});
+    if(depA&&rdbe(depA,dbeOpts(rid))>=0){
+      return {atoms:depA,formula:hill(depA),mass:fmass(depA),det:"deprot",ionMz:fmass(atoms)+ME};
+    }
+  }
+  var r=restoreForReagent(atoms,rid);
+  if(r&&r.primary){
+    var pos=(rid.slice(-1)==="+");
+    return {atoms:r.primary.atoms,formula:r.primary.formula,mass:r.primary.mass,
+            det:r.primary.det,ionMz:fmass(atoms)+(pos?-ME:ME)};
+  }
+  /* 极少数还原不成立的峰（如纯无机/异常式），回退保留原式以免静默丢峰 */
+  return {atoms:atoms,formula:hill(atoms),mass:fmass(atoms),det:"unrestored",ionMz:fmass(atoms)};
+}
+
+/* 严格解析两列 CSV：第 1 列为实际分子式，第 2 列为信号强度 / 浓度 / 相对占比；
+   先识别试剂离子并按试剂离子原则统一还原为中性原始分子，便于跨试剂对比与 UMR 归并。*/
+function parseUserSpectrum(text,reagentOverride){
+  var rawText=String(text||"").replace(/^\uFEFF/,"").trim();
+  if(!rawText)return {peaks:[],rawCount:0,error:"",detectedReagent:"",detectReason:"",detCounts:{}};
+  /* 支持标准逗号 CSV；若整段不含逗号也兼容两列制表符粘贴，但严格校验恰好 2 列 */
+  var rows;
+  if(rawText.indexOf(",")>=0){
+    rows=parseCSV(rawText);
+  }else{
+    rows=rawText.replace(/\r\n?/g,"\n").split("\n")
+      .filter(function(l){var t=l.trim();return t!==""&&t.charAt(0)!=="#";})
+      .map(function(l){return l.trim().split(/\t+|\s{2,}|\s+/);});
+  }
+  rows=rows.map(function(r){
+    var t=r.map(function(c){return String(c||"").trim();});
+    while(t.length>2&&t[t.length-1]==="")t.pop();
+    return t;
+  }).filter(function(r){return r.some(function(c){return c!=="";});});
+  if(!rows.length)return {peaks:[],rawCount:0,error:"CSV file is empty.",detectedReagent:"",detectReason:"",detCounts:{}};
+
+  /* 严格校验两列结构 */
+  var badColRows=0,hasTwoCols=0;
+  rows.forEach(function(r){
+    if(r.length===2&&r[0]!==""&&r[1]!=="")hasTwoCols++;
+    else badColRows++;
+  });
+  if(hasTwoCols===0){
+    return {peaks:[],rawCount:0,
+      error:"Two-column CSV required: column 1 = molecular/ion formula, column 2 = abundance (signal intensity, concentration, or relative share). Abundance values are mandatory.",
+      detectedReagent:"",detectReason:"",detCounts:{}};
+  }
+  if(badColRows>Math.max(1,rows.length*0.25)){
+    return {peaks:[],rawCount:0,
+      error:"CSV must contain exactly 2 columns (formula, abundance). Found "+rows[0].length+" columns — please remove extra columns before uploading.",
+      detectedReagent:"",detectReason:"",detCounts:{}};
+  }
+
+  /* 跳过可选表头，自动判断哪列是分子式、哪列是丰度 */
+  var startIdx=0,headerSkipped=false;
+  var r0=rows[0];
+  if(r0.length===2&&!specIsNum(r0[0])&&!specIsNum(r0[1])){startIdx=1;headerSkipped=true;}
+  else if(r0.length===2&&!parseFormula(r0[0])&&!parseFormula(r0[1])){startIdx=1;headerSkipped=true;}
+  var dataRows=rows.slice(startIdx).filter(function(r){return r.length===2;});
+  if(!dataRows.length){
+    return {peaks:[],rawCount:0,error:"No valid data rows found after header.",detectedReagent:"",detectReason:"",detCounts:{}};
+  }
+  var f0=0,n1=0,f1=0,n0=0;
+  dataRows.forEach(function(r){
+    if(parseFormula(r[0]))f0++; if(specIsNum(r[1]))n1++;
+    if(parseFormula(r[1]))f1++; if(specIsNum(r[0]))n0++;
+  });
+  var formCol=0,sigCol=1;
+  if(f1>f0&&n0>n1){formCol=1;sigCol=0;}
+  if((formCol===0?f0:f1)===0){
+    return {peaks:[],rawCount:0,
+      error:"No valid molecular/ion formulas detected in CSV. Column 1 must contain chemical formulas (not raw m/z numbers).",
+      detectedReagent:"",detectReason:"",detCounts:{}};
+  }
+  if((sigCol===1?n1:n0)===0){
+    return {peaks:[],rawCount:0,
+      error:"Missing numeric abundance column (signal intensity, concentration, or relative share).",
+      detectedReagent:"",detectReason:"",detCounts:{}};
+  }
+
+  var parsedRaw=[],badLines=0;
+  dataRows.forEach(function(r){
+    var rawF=r[formCol],rawS=r[sigCol];
+    var a=parseFormula(rawF),v=specIsNum(rawS)?specNumVal(rawS):NaN;
+    if(!a||!isFinite(v)||v<=0){badLines++;return;}
+    parsedRaw.push({raw:rawF,atoms:a,ionCanon:hill(a),charge:formulaCharge(rawF),signal:v});
+  });
+  if(!parsedRaw.length){
+    return {peaks:[],rawCount:0,
+      error:"No rows with both a valid chemical formula and positive abundance (> 0) were found.",
+      detectedReagent:"",detectReason:"",detCounts:{}};
+  }
+
+  /* 判断试剂离子：用户手动指定优先，否则按实际分子式自动识别 */
+  var ov=(reagentOverride&&reagentOverride!=="auto")?reagentOverride:"";
+  var detInfo=ov?{reagent:ov,reason:"selected manually"}:detectSpectrumReagent(parsedRaw);
+  var rid=detInfo.reagent;
+
+  /* 统一还原为中性原始分子并按中性分子式聚合丰度（同一中性分子的多电离通道自动合并） */
+  var nMap={},order=[],detCounts={};
+  parsedRaw.forEach(function(item){
+    var rst=restorePeakForSpectrum(item.raw,item.atoms,rid);
+    if(!rst)return;
+    detCounts[rst.det]=(detCounts[rst.det]||0)+1;
+    var nf=rst.formula;
+    if(!nMap[nf]){
+      nMap[nf]={
+        key:nf,neutral:nf,neutralAtoms:rst.atoms,
+        neutralMass:rst.mass,neutralNom:Math.round(rst.mass),
+        ionFormula:item.ionCanon,ionMz:rst.ionMz,rawFormulas:[item.raw],
+        channels:[rst.det],signal:0,rawIonPeaks:[]
+      };
+      order.push(nMap[nf]);
+    }else{
+      if(nMap[nf].rawFormulas.indexOf(item.raw)<0)nMap[nf].rawFormulas.push(item.raw);
+      if(nMap[nf].channels.indexOf(rst.det)<0)nMap[nf].channels.push(rst.det);
+    }
+    nMap[nf].signal+=item.signal;
+    nMap[nf].rawIonPeaks.push({ion:item.ionCanon,raw:item.raw,mz:rst.ionMz,det:rst.det,signal:item.signal});
+  });
+
+  var totalSig=0;
+  order.forEach(function(p){totalSig+=p.signal;});
+  order.forEach(function(p){p.relPct=totalSig?(p.signal/totalSig*100):0;});
+  order.sort(function(a,b){return a.neutralMass-b.neutralMass;});
+
+  return {
+    peaks:order,rawCount:parsedRaw.length,totalSignal:totalSig,
+    detectedReagent:rid,detectReason:detInfo.reason,detCounts:detCounts,
+    badLines:badLines,headerSkipped:headerSkipped,error:""
+  };
+}
+
+/* 皮尔逊线性相关系数（基于并集向量） */
+function pearsonCorr(uArr,rArr){
+  var n=uArr.length;
+  if(n<2)return null;
+  var mu=0,mr=0;
+  for(var i=0;i<n;i++){mu+=uArr[i];mr+=rArr[i];}
+  mu/=n;mr/=n;
+  var num=0,du=0,dr=0;
+  for(var j=0;j<n;j++){
+    var a=uArr[j]-mu,b=rArr[j]-mr;
+    num+=a*b;du+=a*a;dr+=b*b;
+  }
+  if(du<=0||dr<=0)return null;
+  return num/Math.sqrt(du*dr);
+}
+
+/* 将用户的高分辨（HR）谱图按 UMR 参考谱的质量轴归并为单位质量分辨（UMR）谱图 */
+function binUserToUMR(userSpec,refSpec){
+  var uMap={},uList=[];
+  var useIonAxis=(refSpec.umrAxis==="ion"&&refSpec.reagent);
+  var sameReag=(useIonAxis&&userSpec.detectedReagent===refSpec.reagent);
+  var defDet=useIonAxis?(REAGENT_ATOMS[refSpec.reagent]?"adduct":(refSpec.reagent.slice(-1)==="+"?"prot":"deprot")):"";
+
+  userSpec.peaks.forEach(function(p){
+    if(sameReag&&p.rawIonPeaks&&p.rawIonPeaks.length){
+      p.rawIonPeaks.forEach(function(rp){
+        var bin=Math.round(rp.mz);
+        if(!uMap[bin]){uMap[bin]={key:String(bin),umrMass:bin,signal:0,contributors:[]};uList.push(uMap[bin]);}
+        uMap[bin].signal+=rp.signal;
+        if(uMap[bin].contributors.indexOf(p.neutral)<0)uMap[bin].contributors.push(p.neutral);
+      });
+    }else{
+      var m=useIonAxis?ionMz(p.neutralMass,refSpec.reagent,defDet):p.neutralMass;
+      var bin=Math.round(m);
+      if(!uMap[bin]){uMap[bin]={key:String(bin),umrMass:bin,signal:0,contributors:[]};uList.push(uMap[bin]);}
+      uMap[bin].signal+=p.signal;
+      if(uMap[bin].contributors.indexOf(p.neutral)<0)uMap[bin].contributors.push(p.neutral);
+    }
+  });
+  var sum=0;uList.forEach(function(x){sum+=x.signal;});
+  uList.forEach(function(x){x.relPct=sum?(x.signal/sum*100):0;});
+  uList.sort(function(a,b){return a.umrMass-b.umrMass;});
+  return uList;
+}
+
+/* 核心相关性与对齐计算：
+   * HR 参考谱：统一在「中性原始分子」空间做精准匹配（支持跨试剂离子直接对比！）
+   * UMR 参考谱：自动先将用户 HR 谱图做单位质量归并（UMR binning），再算余弦与皮尔逊相关性 */
+function scoreSpectrumMatch(userSpec,refSpec){
+  var isUMR=!!refSpec.isUMR;
+  var uItems=isUMR?binUserToUMR(userSpec,refSpec):(userSpec.peaks||[]);
+  var rItems=isUMR?(refSpec.umrPeaks||[]):(refSpec.neutralPeaks||[]);
+
+  var uByKey={},rByKey={},allKeys={},keyOrder=[];
+  uItems.forEach(function(u){uByKey[u.key]=u;if(!allKeys[u.key]){allKeys[u.key]=1;keyOrder.push(u.key);}});
+  rItems.forEach(function(r){rByKey[r.key]=r;if(!allKeys[r.key]){allKeys[r.key]=1;keyOrder.push(r.key);}});
+
+  var dot=0,dotS=0,normU=0,normR=0,normUS=0,normRS=0;
+  var uVec=[],rVec=[],aligned=[];
+  var matchedCount=0,userSigExpl=0,refSigExpl=0;
+
+  keyOrder.forEach(function(k){
+    var u=uByKey[k]||null,r=rByKey[k]||null;
+    var uv=u?u.relPct:0,rv=r?r.relPct:0;
+    uVec.push(uv);rVec.push(rv);
+    normU+=uv*uv;normR+=rv*rv;normUS+=uv;normRS+=rv;
+    if(u&&r){
+      matchedCount++;
+      userSigExpl+=uv;refSigExpl+=rv;
+      dot+=uv*rv;dotS+=Math.sqrt(uv)*Math.sqrt(rv);
+    }
+    var st=(u&&r)?"matched":(r?"missing":"only");
+    var massVal=isUMR?(r?r.umrMass:u.umrMass):(r?r.neutralMass:u.neutralMass);
+    var noteTxt="";
+    if(isUMR&&u&&u.contributors&&u.contributors.length){
+      noteTxt="UMR sum of "+u.contributors.slice(0,4).join(" + ")+(u.contributors.length>4?" +…":"");
+    }else if(r&&r.note){noteTxt=r.note;}
+    aligned.push({
+      status:st,mass:massVal,isUMR:isUMR,
+      neutral:isUMR?(r&&r.neutral_formula?r.neutral_formula:(u&&u.contributors?u.contributors.slice(0,2).join(" / "):"")):k,
+      ion:r&&r.ion_formula?r.ion_formula:(u&&u.ionFormula?u.ionFormula:""),
+      userPct:u?u.relPct:null,refPct:r?r.relPct:null,refOrigPct:r?r.signal:null,
+      contributors:(isUMR&&u&&u.contributors)?u.contributors:[],
+      note:noteTxt
+    });
+  });
+  aligned.sort(function(a,b){return (a.mass||0)-(b.mass||0);});
+
+  var cosine=(normU>0&&normR>0)?(dot/Math.sqrt(normU*normR)):0;
+  var sqrtCosine=(normUS>0&&normRS>0)?(dotS/Math.sqrt(normUS*normRS)):0;
+  var pearson=pearsonCorr(uVec,rVec);
+  var refTotal=rItems.length,userTotal=uItems.length;
+  var recall=refTotal?(matchedCount/refTotal):0;
+  var unionN=userTotal+refTotal-matchedCount;
+  var jaccard=unionN?(matchedCount/unionN):0;
+  var crossReagent=!!(userSpec.detectedReagent&&userSpec.detectedReagent!=="neutral"&&refSpec.reagent&&userSpec.detectedReagent!==refSpec.reagent);
+
+  return {
+    ref:refSpec,isUMR:isUMR,crossReagent:crossReagent,
+    cosine:cosine,sqrtCosine:sqrtCosine,pearson:pearson,
+    matchedCount:matchedCount,refTotal:refTotal,userTotal:userTotal,
+    recall:recall,jaccard:jaccard,
+    userSigExpl:userSigExpl,refSigExpl:refSigExpl,aligned:aligned
+  };
+}
+
+/* 全库批量峰核验（基于归一化后的中性原始分子，毫秒级跨试剂核对 5,731 文献 + 9,791 离子库） */
+function verifyUserSpectrumAgainstDB(userSpec){
+  var litIdx=ensureLitIndex();
+  var peaks=userSpec.peaks||[],rows=[],litHitsN=0,ionHitsN=0,orbiN=0,litSig=0;
+  var paperCnt={},listCnt={};
+
+  peaks.forEach(function(u){
+    var lb=litIdx.byNeu[u.neutral]||[];
+    var litHits=lb.map(function(e){return e.r;});
+    var pkHits=allPeakHitsForNeutral(u.neutralAtoms);
+    var dbeOut=u.neutralAtoms?dbeText(rdbe(u.neutralAtoms,dbeOpts(userSpec.detectedReagent))):"";
+    var pSeen={},lSeen={},rSeen={};
+    litHits.forEach(function(r){
+      if(r.reference&&!pSeen[r.reference]){pSeen[r.reference]=1;paperCnt[r.reference]=(paperCnt[r.reference]||0)+1;}
+      if(r.reagent)rSeen[r.reagent]=1;
+    });
+    pkHits.forEach(function(r){
+      if(r.peaklist_file&&!lSeen[r.peaklist_file]){lSeen[r.peaklist_file]=1;listCnt[r.peaklist_file]=(listCnt[r.peaklist_file]||0)+1;}
+    });
+    var hasOrbi=litHits.some(isOrbitrap);
+    if(litHits.length){litHitsN++;litSig+=(u.relPct||0);}
+    if(pkHits.length)ionHitsN++;
+    if(hasOrbi)orbiN++;
+    rows.push({
+      u:u,neutral:u.neutral,dbe:dbeOut,
+      nPapers:Object.keys(pSeen).length,nLit:litHits.length,nLists:Object.keys(lSeen).length,
+      reagents:Object.keys(rSeen),topIdent:topIdentityLabel(litHits),hasOrbi:hasOrbi,
+      reagentHint:(userSpec.detectedReagent&&userSpec.detectedReagent!=="neutral")?userSpec.detectedReagent:((litHits[0]&&litHits[0].reagent)||"NO3-")
+    });
+  });
+
+  var topPapers=Object.keys(paperCnt).map(function(k){return {name:k,count:paperCnt[k]};})
+    .sort(function(a,b){return b.count-a.count;}).slice(0,8);
+  var topLists=Object.keys(listCnt).map(function(k){return {name:k,count:listCnt[k]};})
+    .sort(function(a,b){return b.count-a.count;}).slice(0,6);
+  return {rows:rows,litHitsN:litHitsN,ionHitsN:ionHitsN,orbiN:orbiN,
+          litSigPct:litSig,topPapers:topPapers,topLists:topLists};
+}
+
+function buildSpecFilters(){
+  var rHost=document.getElementById("sReagent");
+  if(rHost){
+    rHost.innerHTML="";
+    var rCnt={};
+    REFSPECTRA.forEach(function(sp){rCnt[sp.reagent]=(rCnt[sp.reagent]||0)+1;});
+    var allBtn=document.createElement("button");
+    allBtn.type="button";allBtn.className="chip";
+    allBtn.innerHTML='All (cross-reagent) <small>'+REFSPECTRA.length+'</small>';
+    allBtn.setAttribute("aria-pressed",SPEC_FILT_R===""?"true":"false");
+    allBtn.onclick=function(){SPEC_FILT_R="";buildSpecFilters();runSpectrumCompare();};
+    rHost.appendChild(allBtn);
+    REAGENTS.forEach(function(R){
+      var c=rCnt[R.id]||0;
+      if(!c&&SPEC_FILT_R!==R.id)return;
+      var b=document.createElement("button");
+      b.type="button";b.className="rchk";b.style.color=R.color;
+      b.innerHTML=escapeHtml(R.id)+' <small>'+c+'</small>';
+      b.setAttribute("aria-pressed",SPEC_FILT_R===R.id?"true":"false");
+      b.onclick=function(){SPEC_FILT_R=(SPEC_FILT_R===R.id?"":R.id);buildSpecFilters();runSpectrumCompare();};
+      rHost.appendChild(b);
+    });
+  }
+  var pHost=document.getElementById("sPhase");
+  if(pHost){
+    pHost.innerHTML="";
+    var nG=REFSPECTRA.filter(function(s){return s.phase.indexOf("gas")>=0;}).length;
+    var nPa=REFSPECTRA.filter(function(s){return s.phase.indexOf("particle")>=0;}).length;
+    [{id:"",label:"Any"},{id:"gas",label:"Gas",n:nG},{id:"particle",label:"Particle",n:nPa}].forEach(function(o){
+      var b=document.createElement("button");
+      b.type="button";b.className="chip";
+      b.innerHTML=escapeHtml(o.label)+(o.n!=null?' <small>'+o.n+'</small>':'');
+      b.setAttribute("aria-pressed",SPEC_FILT_PHASE===o.id?"true":"false");
+      b.onclick=function(){SPEC_FILT_PHASE=o.id;buildSpecFilters();runSpectrumCompare();};
+      pHost.appendChild(b);
+    });
+  }
+  var resHost=document.getElementById("sRes");
+  if(resHost){
+    resHost.innerHTML="";
+    var nHR=REFSPECTRA.filter(function(s){return !s.isUMR;}).length;
+    var nUMR=REFSPECTRA.filter(function(s){return s.isUMR;}).length;
+    [{id:"",label:"All",n:REFSPECTRA.length},{id:"HR",label:"HR",n:nHR},{id:"UMR",label:"UMR",n:nUMR}].forEach(function(o){
+      var b=document.createElement("button");
+      b.type="button";b.className="chip"+(!o.n?" empty":"");
+      b.innerHTML=escapeHtml(o.label)+' <small>'+o.n+'</small>';
+      b.setAttribute("aria-pressed",SPEC_FILT_RES===o.id?"true":"false");
+      b.onclick=function(){SPEC_FILT_RES=o.id;buildSpecFilters();runSpectrumCompare();};
+      resHost.appendChild(b);
+    });
+  }
+}
+
+function specReagOverride(){
+  var el=document.getElementById("s_reag_in");
+  return el?el.value:"auto";
+}
+function onSpecInput(){
+  var ta=document.getElementById("s_paste"),el=document.getElementById("s_mode"),info=document.getElementById("s_reag_info");
+  if(!ta||!el)return;
+  var txt=ta.value.trim();
+  if(!txt){
+    el.textContent="awaiting 2-col CSV";el.style.background="var(--accent-soft)";el.style.color="var(--accent)";
+    if(info)info.innerHTML="Measured formulas are automatically restored to <b>neutral parent molecules</b> for cross-reagent comparison.";
+    return;
+  }
+  var parsed=parseUserSpectrum(txt,specReagOverride());
+  if(parsed.error||!parsed.peaks.length){
+    el.textContent="invalid 2-col CSV";el.style.background="#FBEAE8";el.style.color="#B3261E";
+    if(info)info.innerHTML='<span style="color:#B3261E">'+escapeHtml(parsed.error||"Could not parse 2-column CSV.")+'</span>';
+    return;
+  }
+  el.textContent=parsed.peaks.length+" neutral mol"+(parsed.peaks.length>1?"s":"")+" · "+parsed.detectedReagent;
+  el.style.background="var(--accent-soft)";el.style.color="var(--accent)";
+  if(info){
+    var dc=parsed.detCounts,dParts=[];
+    if(dc.adduct)dParts.push(dc.adduct+" adduct");
+    if(dc.deprot)dParts.push(dc.deprot+" deprot");
+    if(dc.prot)dParts.push(dc.prot+" prot");
+    if(dc.neutral)dParts.push(dc.neutral+" neutral");
+    info.innerHTML='Reagent: <b>'+escapeHtml(parsed.detectedReagent)+'</b> ('+escapeHtml(parsed.detectReason)+') &rarr; normalized <b>'+
+      parsed.rawCount+'</b> peaks into <b>'+parsed.peaks.length+'</b> neutral molecules'+(dParts.length?' ('+dParts.join(", ")+')':'')+'.';
+  }
+}
+function clearSpectrum(){
+  var ta=document.getElementById("s_paste");
+  if(ta)ta.value="";
+  SPEC_LAST_USER=null;SPEC_LAST_RESULTS=null;SPEC_LAST_DBV=null;SPEC_ACTIVE_ID=null;
+  MIRROR_CTR=null;MIRROR_SPAN=null;
+  onSpecInput();renderSpectrumTab();
+}
+function importSpectrumFile(ev){
+  var file=ev.target.files[0];if(!file)return;
+  if(!/\.csv$/i.test(file.name)){
+    var el=document.getElementById("s_mode"),info=document.getElementById("s_reag_info");
+    if(el){el.textContent="CSV only";el.style.background="#FBEAE8";el.style.color="#B3261E";}
+    if(info)info.innerHTML='<span style="color:#B3261E">Only <b>.csv</b> files are accepted (2 columns: formula, abundance).</span>';
+    ev.target.value="";return;
+  }
+  var fr=new FileReader();
+  fr.onload=function(){
+    var ta=document.getElementById("s_paste");
+    if(ta)ta.value=String(fr.result||"");
+    onSpecInput();runSpectrumCompare();
+    ev.target.value="";
+  };
+  fr.readAsText(file,"utf-8");
+}
+function loadSampleSpectrum(sid){
+  var sp=REFSPECTRA_BY_ID[sid];
+  if(!sp)return;
+  var lines=["formula,signal_pct"];
+  sp.peaks.forEach(function(p){
+    if(!(p.signal_pct>0))return;
+    var fTxt=p.ion_formula?plainIon(p.ion_formula,sp.reagent):p.neutral_formula;
+    lines.push(fTxt+","+p.signal_pct);
+  });
+  var ta=document.getElementById("s_paste");
+  if(ta)ta.value=lines.join("\n");
+  var sel=document.getElementById("s_reag_in");
+  if(sel)sel.value="auto";
+  SPEC_FILT_R="";SPEC_FILT_PHASE="";SPEC_FILT_RES="";
+  buildSpecFilters();
+  SPEC_ACTIVE_ID=sid;
+  runSpectrumCompare();
+}
+function inspectReferenceOnly(sid){
+  SPEC_ACTIVE_ID=sid;MIRROR_CTR=null;MIRROR_SPAN=null;
+  renderSpectrumTab();
+}
+function pickRefMatch(sid){
+  SPEC_ACTIVE_ID=sid;SPEC_ALIGN_FILT="all";MIRROR_CTR=null;MIRROR_SPAN=null;
+  renderComparisonDetails();
+}
+function setSpecSort(s){SPEC_SORT=s;renderComparisonDetails();}
+function setSpecAlignFilt(f){SPEC_ALIGN_FILT=f;renderComparisonDetails();}
+function setMirrorScale(sc){
+  SPEC_MIRROR_SCALE=sc;
+  var bs=document.querySelectorAll("#s_scale .rpbtn");
+  for(var i=0;i<bs.length;i++)bs[i].className="rpbtn"+(bs[i].getAttribute("data-sc")===sc?" on":"");
+  redrawMirror();
+}
+function inspectInSinglePeak(queryStr,reagentId){
+  if(reagentId&&REAGENTS.some(function(r){return r.id===reagentId;})){
+    filtR={};filtR[reagentId]=1;saveReagentSel();buildFilters();
+  }
+  var qEl=document.getElementById("q");
+  if(qEl){
+    qEl.value=queryStr;
+    try{qEl.dispatchEvent(new Event("input"));}catch(e){}
+  }
+  showTab("q");
+  runQuery();
+  try{window.scrollTo({top:0,behavior:"smooth"});}catch(e){}
+}
+
+function filteredRefSpectra(){
+  return REFSPECTRA.filter(function(sp){
+    if(SPEC_FILT_R&&sp.reagent!==SPEC_FILT_R)return false;
+    if(SPEC_FILT_PHASE&&sp.phase.indexOf(SPEC_FILT_PHASE)<0)return false;
+    if(SPEC_FILT_RES&&sp.resolution!==SPEC_FILT_RES)return false;
+    return true;
+  });
+}
+
+function runSpectrumCompare(){
+  var ta=document.getElementById("s_paste");
+  var txt=ta?ta.value.trim():"";
+  onSpecInput();
+  if(!txt){
+    SPEC_LAST_USER=null;SPEC_LAST_RESULTS=null;SPEC_LAST_DBV=null;
+    renderSpectrumTab();
+    return;
+  }
+  var userSpec=parseUserSpectrum(txt,specReagOverride());
+  SPEC_LAST_USER=userSpec;
+  if(userSpec.error||!userSpec.peaks.length){
+    SPEC_LAST_RESULTS=[];SPEC_LAST_DBV=null;
+    renderSpectrumTab();
+    return;
+  }
+  var refs=filteredRefSpectra();
+  var results=refs.map(function(sp){return scoreSpectrumMatch(userSpec,sp);});
+  SPEC_LAST_RESULTS=results;
+  SPEC_LAST_DBV=verifyUserSpectrumAgainstDB(userSpec);
+  MIRROR_CTR=null;MIRROR_SPAN=null;
+  pulseBrandLogo();
+  renderComparisonDetails();
+}
+
+function sortSpecResults(results){
+  return results.slice().sort(function(a,b){
+    if(SPEC_SORT==="pearson"){
+      var pa=(a.pearson!==null)?a.pearson:-2,pb=(b.pearson!==null)?b.pearson:-2;
+      if(pb!==pa)return pb-pa;
+    }else if(SPEC_SORT==="overlap"){
+      if(b.matchedCount!==a.matchedCount)return b.matchedCount-a.matchedCount;
+    }else if(SPEC_SORT==="refsig"){
+      if(b.refSigExpl!==a.refSigExpl)return b.refSigExpl-a.refSigExpl;
+    }
+    if(Math.abs(b.cosine-a.cosine)>1e-9)return b.cosine-a.cosine;
+    if(b.matchedCount!==a.matchedCount)return b.matchedCount-a.matchedCount;
+    return b.recall-a.recall;
+  });
+}
+
+function renderSpectrumTab(){
+  var sumEl=document.getElementById("s_summary");
+  var rnkEl=document.getElementById("s_ranking");
+  var mWrap=document.getElementById("s_mirrorWrap");
+  var algEl=document.getElementById("s_align");
+  var dbvEl=document.getElementById("s_dbverify");
+  var libEl=document.getElementById("s_library");
+  if(!sumEl||!libEl)return;
+
+  if(SPEC_LAST_USER&&SPEC_LAST_USER.peaks.length&&!SPEC_LAST_USER.error){
+    renderComparisonDetails();
+    return;
+  }
+  rnkEl.innerHTML="";dbvEl.innerHTML="";
+  if(SPEC_LAST_USER&&SPEC_LAST_USER.error){
+    sumEl.innerHTML='<div class="empty"><b>Invalid CSV format</b>'+escapeHtml(SPEC_LAST_USER.error)+
+      '<br><span style="font-family:var(--mono);font-size:12px">Example: <code>C6H8NO8-,14.1</code></span></div>';
+    if(mWrap)mWrap.hidden=true;
+    algEl.innerHTML="";
+  }else{
+    sumEl.innerHTML='<div class="s-sumcard"><div class="s-sumtop"><span class="s-sumtitle">Quantitative Reference Spectra ('+REFSPECTRA.length+' spectra with abundance data)</span>'+
+      (EXCLUDED_NO_ABUNDANCE?'<span class="vchip zero">'+EXCLUDED_NO_ABUNDANCE+' rank-only spectra without abundance excluded</span>':'')+
+      '</div><div class="vnote" style="margin-top:6px;max-width:none">Upload a <b>2-column CSV</b> (<code>formula, abundance</code>) on the left. Formulas are automatically restored to <b>neutral parent molecules</b> for cross-reagent Cosine &amp; Pearson correlation, with automatic <b>HR &rarr; UMR unit-mass binning</b> for early-literature UMR references and blue/red mirror bar plots.</div></div>';
+  }
+
+  var activeRef=SPEC_ACTIVE_ID?REFSPECTRA_BY_ID[SPEC_ACTIVE_ID]:null;
+  if(activeRef){
+    var fakeRes=scoreSpectrumMatch({peaks:[],detectedReagent:"neutral"},activeRef);
+    if(mWrap)mWrap.hidden=false;
+    drawMirrorSpectrum(fakeRes,true);
+    renderAlignmentSection(algEl,fakeRes,true);
+  }else{
+    if(mWrap)mWrap.hidden=true;
+    algEl.innerHTML="";
+  }
+
+  var refs=filteredRefSpectra();
+  if(!refs.length){
+    libEl.innerHTML='<div class="empty"><b>No quantitative reference spectra match the current filters</b>Clear a filter to view all '+REFSPECTRA.length+' quantitative spectra.</div>';
+    return;
+  }
+  var h='<div class="sec-h"><span>Quantitative Reference Spectra · '+refs.length+' Set'+(refs.length>1?'s':'')+'</span>'+
+    '<span class="sub">All spectra carry measured abundance (signal / concentration / relative share)</span></div><div class="s-libgrid">';
+  refs.forEach(function(sp){
+    var R=reagent(sp.reagent),isOn=(SPEC_ACTIVE_ID===sp.id);
+    var pkN=sp.isUMR?sp.umrPeaks.length:sp.neutralPeaks.length;
+    h+='<div class="s-libcard'+(isOn?' active':'')+'">'+
+      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'+
+        '<span class="s-typepill '+(sp.isUMR?'umr':'hr')+'">'+sp.resolution+'</span>'+
+        '<span class="mono" style="color:'+R.color+';font-weight:600;font-size:11.5px">'+escapeHtml(sp.reagent)+'</span>'+
+        '<span class="ph ph-'+(sp.phase.indexOf("/")>=0?"both":(sp.phase||"gas"))+'">'+escapeHtml(sp.phase||"—")+'</span>'+
+        '<span class="mono" style="margin-left:auto;font-size:11px;color:var(--muted)">'+pkN+' '+(sp.isUMR?'UMR bins':'neutrals')+'</span>'+
+      '</div>'+
+      '<div class="s-libtitle">'+escapeHtml(sp.label)+'</div>'+
+      '<div class="s-libmeta">'+(sp.doi?'<a class="doi" href="'+doiHref(sp.doi)+'" target="_blank" rel="noopener">'+escapeHtml(sp.reference)+'</a>':escapeHtml(sp.reference))+
+        (sp.locator?' · '+escapeHtml(sp.locator):'')+
+        (sp.explained_sum_pct?' · Σ='+escapeHtml(sp.explained_sum_pct)+'%':'')+
+      '</div>'+
+      '<div class="s-libacts">'+
+        '<button type="button" class="s-insp" onclick="inspectReferenceOnly(\''+escapeHtml(sp.id)+'\')">Inspect spectrum</button>'+
+        '<button type="button" class="s-sbtn" onclick="loadSampleSpectrum(\''+escapeHtml(sp.id)+'\')">Load as test CSV</button>'+
+      '</div></div>';
+  });
+  h+='</div>';
+  libEl.innerHTML=h;
+}
+
+function renderComparisonDetails(){
+  var sumEl=document.getElementById("s_summary");
+  var rnkEl=document.getElementById("s_ranking");
+  var mWrap=document.getElementById("s_mirrorWrap");
+  var algEl=document.getElementById("s_align");
+  var dbvEl=document.getElementById("s_dbverify");
+  var libEl=document.getElementById("s_library");
+  if(!sumEl||!SPEC_LAST_USER)return;
+  libEl.innerHTML="";
+
+  var u=SPEC_LAST_USER,dbv=SPEC_LAST_DBV;
+  var sorted=sortSpecResults(SPEC_LAST_RESULTS||[]);
+  if(!sorted.length){
+    SPEC_ACTIVE_ID=null;
+  }else if(!SPEC_ACTIVE_ID||!sorted.some(function(x){return x.ref.id===SPEC_ACTIVE_ID;})){
+    SPEC_ACTIVE_ID=sorted[0].ref.id;
+  }
+  var active=sorted.find(function(x){return x.ref.id===SPEC_ACTIVE_ID;})||null;
+
+  /* 1. 顶部汇总卡片 */
+  var masses=u.peaks.map(function(p){return p.neutralMass;}).filter(function(v){return isFinite(v)&&v>0;});
+  var mRange=masses.length?(Math.min.apply(null,masses).toFixed(1)+"–"+Math.max.apply(null,masses).toFixed(1)+" Da neutral"):"—";
+  var topChip="";
+  if(active&&active.matchedCount>0){
+    topChip='<span class="vchip" style="background:var(--accent-soft);color:var(--accent)">Top match: <b>'+
+      escapeHtml(active.ref.label.split("(")[0].trim())+'</b> (cos '+active.cosine.toFixed(3)+
+      (active.pearson!==null?', r='+active.pearson.toFixed(3):'')+')</span>';
+  }else{
+    topChip='<span class="vchip zero">No reference spectrum overlap under current filters</span>';
+  }
+  var chips=[
+    '<span class="vchip">Reagent: <b>'+escapeHtml(u.detectedReagent)+'</b> &rarr; <b>'+u.peaks.length+'</b> neutrals</span>',
+    topChip
+  ];
+  if(dbv){
+    chips.push('<span class="vchip'+(dbv.litHitsN?'':' zero')+'">Literature DB: <b>'+dbv.litHitsN+' / '+u.peaks.length+'</b> neutrals ('+dbv.litSigPct.toFixed(1)+'% signal)</span>');
+    chips.push('<span class="vchip'+(dbv.ionHitsN?'':' zero')+'">Ion library: <b>'+dbv.ionHitsN+' / '+u.peaks.length+'</b></span>');
+    if(dbv.orbiN)chips.push('<span class="vchip orbi"><b>Orbitrap</b> UHR: '+dbv.orbiN+'</span>');
+  }
+  sumEl.innerHTML='<div class="s-sumcard"><div class="s-sumtop">'+
+    '<span class="s-sumtitle">'+u.rawCount+' Peaks &rarr; '+u.peaks.length+' Neutral Molecule'+(u.peaks.length>1?'s':'')+' · '+mRange+'</span>'+
+    '<button type="button" class="s-insp" onclick="exportSpecVerificationCSV()">Export verification CSV</button>'+
+    '</div><div class="vchips" style="margin-top:8px">'+chips.join("")+'</div>'+
+    (u.badLines?'<div class="vnote" style="margin-top:6px;color:var(--warn)">'+u.badLines+' row'+(u.badLines>1?'s':'')+' without valid formula or positive abundance skipped.</div>':'')+
+    '</div>';
+
+  /* 2. 定量参考谱相关性排序表 */
+  if(sorted.length){
+    var sortBtns=[["cosine","Cosine"],["pearson","Pearson r"],["overlap","Overlap"],["refsig","Ref signal %"]].map(function(p){
+      return '<button type="button" class="rpbtn'+(SPEC_SORT===p[0]?' on':'')+'" onclick="setSpecSort(\''+p[0]+'\')">'+p[1]+'</button>';
+    }).join("");
+    var rh='<div class="sec-h" style="margin-top:4px"><span>Quantitative Reference Spectrum Ranking · '+sorted.length+' Spectra</span>'+
+      '<span class="rpresets">Sort: '+sortBtns+'</span></div>'+
+      '<table class="s-rank-tbl"><tr><th>#</th><th>Reference Spectrum</th><th>Correlation</th><th>Overlap</th><th>Signal Explained</th><th>Citation</th></tr>';
+    sorted.forEach(function(res,idx){
+      var sp=res.ref,R=reagent(sp.reagent),isOn=(sp.id===SPEC_ACTIVE_ID);
+      var pct=Math.max(0,Math.min(100,Math.round(res.cosine*100)));
+      var scHtml='<span class="s-barwrap"><span class="s-barfill'+(res.isUMR?' rankonly':'')+'" style="width:'+pct+'%"></span></span>'+
+        '<span class="s-score">cos '+res.cosine.toFixed(3)+'</span>'+
+        '<span class="s-subscore">'+(res.pearson!==null?('r='+res.pearson.toFixed(3)+' · '):'')+'√-cos '+res.sqrtCosine.toFixed(3)+'</span>';
+      rh+='<tr class="s-row'+(isOn?' active':'')+'" onclick="pickRefMatch(\''+escapeHtml(sp.id)+'\')">'+
+        '<td class="mono" style="color:var(--muted)">#'+(idx+1)+'</td>'+
+        '<td><div style="font-weight:600;color:var(--ink)">'+escapeHtml(sp.label)+'</div>'+
+          '<div style="display:flex;gap:5px;align-items:center;margin-top:3px;flex-wrap:wrap">'+
+            '<span class="s-typepill '+(res.isUMR?'umr':'hr')+'">'+(res.isUMR?'UMR-binned':'HR neutral')+'</span>'+
+            '<span class="mono" style="color:'+R.color+';font-weight:600;font-size:11px">'+escapeHtml(sp.reagent)+'</span>'+
+            '<span class="ph ph-'+(sp.phase.indexOf("/")>=0?"both":(sp.phase||"gas"))+'">'+escapeHtml(sp.phase||"—")+'</span>'+
+            (res.crossReagent?'<span class="det-pill" style="background:#F3ECF8;color:var(--r-iodide)">cross-reagent</span>':'')+
+          '</div></td>'+
+        '<td>'+scHtml+'</td>'+
+        '<td class="mono"><b>'+res.matchedCount+'</b> / '+res.refTotal+'<span class="s-subscore">recall '+(res.recall*100).toFixed(0)+'% · J='+(res.jaccard*100).toFixed(0)+'%</span></td>'+
+        '<td class="mono" style="font-size:11.5px">Yours <b>'+res.userSigExpl.toFixed(1)+'%</b><br>Ref <b>'+res.refSigExpl.toFixed(1)+'%</b></td>'+
+        '<td style="font-size:12px">'+(sp.doi?'<a class="doi" href="'+doiHref(sp.doi)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">'+escapeHtml(sp.reference)+'</a>':escapeHtml(sp.reference))+
+          (sp.locator?'<br><span class="loc" style="margin-left:0">'+escapeHtml(sp.locator)+'</span>':'')+'</td>'+
+      '</tr>';
+    });
+    rh+='</table>';
+    rnkEl.innerHTML=rh;
+  }else{
+    rnkEl.innerHTML='<div class="empty" style="padding:18px"><b>No quantitative reference spectra match the sidebar filters</b>Your spectrum was still verified against the full Literature DB and Ion Library below.</div>';
+  }
+
+  /* 3. 上下镜像纯柱状对比图（上蓝下红、仅画 bar 无圆点）+ 逐峰对齐表 */
+  if(active){
+    if(mWrap)mWrap.hidden=false;
+    drawMirrorSpectrum(active,false);
+    renderAlignmentSection(algEl,active,false);
+  }else{
+    if(mWrap)mWrap.hidden=true;
+    algEl.innerHTML="";
+  }
+
+  /* 4. 全库批量核验区 */
+  renderDBVerifySection(dbvEl,dbv,u);
+}
+
+/* ---------------- 上下镜像柱状谱图 SVG（上蓝=用户谱，下红=参考谱，纯 bar 无圆点） ---------------- */
+function mirrorZoom(f,at){
+  if(!f){MIRROR_CTR=null;MIRROR_SPAN=null;redrawMirror();return;}
+  if(!MIRROR_DATA)return;
+  if(MIRROR_SPAN===null||MIRROR_CTR===null){
+    MIRROR_SPAN=MIRROR_DATA.autoSpan;MIRROR_CTR=MIRROR_DATA.autoCtr;
+  }
+  var ns=Math.max(10,Math.min(MIRROR_DATA.autoSpan*1.2,MIRROR_SPAN*f));
+  if(at!=null){
+    var t=(at-(MIRROR_CTR-MIRROR_SPAN/2))/MIRROR_SPAN;
+    MIRROR_CTR=at-(t-0.5)*ns;
+  }
+  MIRROR_SPAN=ns;
+  redrawMirror();
+}
+function redrawMirror(){
+  if(!MIRROR_DATA)return;
+  drawMirrorSpectrum(MIRROR_DATA.res,MIRROR_DATA.refOnly);
+}
+function drawMirrorSpectrum(res,refOnly){
+  var host=document.getElementById("s_mirror");
+  if(!host||!res)return;
+  var sp=res.ref,al=res.aligned||[],isUMR=!!res.isUMR;
+  var topPts=[],botPts=[];
+  var maxTop=0,maxBot=0;
+  var isSqrt=(SPEC_MIRROR_SCALE==="sqrt");
+  function sc(v){return isSqrt?Math.sqrt(Math.max(0,v)):Math.max(0,v);}
+
+  al.forEach(function(item,idx){
+    if(!isFinite(item.mass)||item.mass<=0)return;
+    var lbl=isUMR?(String(item.mass)+(item.neutral?" ("+item.neutral.split(" / ")[0]+")":"")):(item.neutral||item.mass.toFixed(1));
+    if(!refOnly&&(item.status==="matched"||item.status==="only")){
+      var tv=item.userPct||0;
+      if(tv>maxTop)maxTop=tv;
+      topPts.push({idx:idx,mass:item.mass,raw:tv,label:lbl,matched:item.status==="matched",item:item});
+    }
+    if(item.status==="matched"||item.status==="missing"){
+      var bv=item.refPct||0;
+      if(bv>maxBot)maxBot=bv;
+      botPts.push({idx:idx,mass:item.mass,raw:bv,label:lbl,matched:item.status==="matched",item:item});
+    }
+  });
+  var allMass=topPts.concat(botPts).map(function(p){return p.mass;});
+  if(!allMass.length){host.innerHTML='<div class="empty">No mass coordinates to plot.</div>';return;}
+
+  var lo0=Math.min.apply(null,allMass),hi0=Math.max.apply(null,allMass);
+  var pad0=Math.max((hi0-lo0)*0.08,12);
+  var autoLo=Math.max(0,lo0-pad0),autoHi=hi0+pad0;
+  var autoSpan=Math.max(20,autoHi-autoLo),autoCtr=(autoLo+autoHi)/2;
+  MIRROR_DATA={res:res,refOnly:refOnly,autoCtr:autoCtr,autoSpan:autoSpan};
+
+  var lo=autoLo,hi=autoHi;
+  if(MIRROR_SPAN!==null&&MIRROR_CTR!==null){
+    lo=Math.max(0,MIRROR_CTR-MIRROR_SPAN/2);
+    hi=lo+MIRROR_SPAN;
+  }
+  var zl=document.getElementById("s_zlev");
+  var unitTxt=isUMR?"UMR":"Da";
+  if(zl)zl.textContent=(MIRROR_SPAN===null?"fit":(hi-lo).toFixed(0)+" "+unitTxt);
+
+  var W=1000,H=314,padL=48,padR=18;
+  var midY=refOnly?262:157,topH=refOnly?0:118,botH=refOnly?212:118;
+  function X(m){return padL+(m-lo)/(hi-lo)*(W-padL-padR);}
+  var sMaxTop=sc(maxTop)||1,sMaxBot=sc(maxBot)||1;
+  var barW=Math.max(2.2,Math.min(5.5,(W-padL-padR)/Math.max(40,(hi-lo))*0.65));
+
+  var svg=['<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Head-to-tail mirror bar spectrum comparison">'];
+
+  /* 对称 Y 轴参考线与刻度（50% / 100%） */
+  if(!refOnly){
+    var yT50=midY-topH*0.5,yT100=midY-topH,yB50=midY+botH*0.5,yB100=midY+botH;
+    svg.push('<line x1="'+padL+'" y1="'+yT50+'" x2="'+(W-padR)+'" y2="'+yT50+'" stroke="#E5EBEF" stroke-dasharray="3 3" stroke-width="1"/>');
+    svg.push('<line x1="'+padL+'" y1="'+yB50+'" x2="'+(W-padR)+'" y2="'+yB50+'" stroke="#E5EBEF" stroke-dasharray="3 3" stroke-width="1"/>');
+    svg.push('<text x="'+(padL-6)+'" y="'+(yT100+3)+'" text-anchor="end">100%</text>');
+    svg.push('<text x="'+(padL-6)+'" y="'+(yT50+3)+'" text-anchor="end">50%</text>');
+    svg.push('<text x="'+(padL-6)+'" y="'+(midY+3)+'" text-anchor="end">0</text>');
+    svg.push('<text x="'+(padL-6)+'" y="'+(yB50+3)+'" text-anchor="end">50%</text>');
+    svg.push('<text x="'+(padL-6)+'" y="'+(yB100+3)+'" text-anchor="end">100%</text>');
+  }else{
+    var yR50=midY-botH*0.5,yR100=midY-botH;
+    svg.push('<line x1="'+padL+'" y1="'+yR50+'" x2="'+(W-padR)+'" y2="'+yR50+'" stroke="#E5EBEF" stroke-dasharray="3 3" stroke-width="1"/>');
+    svg.push('<text x="'+(padL-6)+'" y="'+(yR100+3)+'" text-anchor="end">100%</text>');
+    svg.push('<text x="'+(padL-6)+'" y="'+(yR50+3)+'" text-anchor="end">50%</text>');
+    svg.push('<text x="'+(padL-6)+'" y="'+(midY+3)+'" text-anchor="end">0</text>');
+  }
+  svg.push('<line x1="'+padL+'" y1="22" x2="'+padL+'" y2="'+(refOnly?midY:(midY+botH+4))+'" stroke="var(--line)" stroke-width="1"/>');
+  svg.push('<line x1="'+padL+'" y1="'+midY+'" x2="'+(W-padR)+'" y2="'+midY+'" stroke="var(--ink)" stroke-width="1.2"/>');
+
+  /* 标题带：上蓝（用户谱）下红（参考谱） */
+  var axisLbl=isUMR?("Unit Mass (UMR, "+(sp.umrAxis==="ion"?sp.reagent+" ion m/z":"neutral Da")+")"):"Neutral Molecular Mass (Da)";
+  if(!refOnly){
+    svg.push('<text x="'+(padL+6)+'" y="15" style="fill:#2B5FA8;font-weight:700">▲ YOUR SPECTRUM'+(isUMR?' [HR → UMR binned]':' [neutral-normalized]')+
+      (isSqrt?' · √-scale':' · linear')+'</text>');
+    svg.push('<text x="'+(W-padR)+'" y="15" text-anchor="end" style="fill:var(--muted)">cos = '+res.cosine.toFixed(3)+
+      (res.pearson!==null?' · r = '+res.pearson.toFixed(3):'')+' · '+axisLbl+'</text>');
+    svg.push('<text x="'+(padL+6)+'" y="'+(H-5)+'" style="fill:#C83E3B;font-weight:700">▼ REFERENCE: '+
+      escapeHtml(sp.label.slice(0,78))+' ('+sp.resolution+' · '+escapeHtml(sp.reagent)+')</text>');
+  }else{
+    svg.push('<text x="'+(padL+6)+'" y="15" style="fill:#C83E3B;font-weight:700">REFERENCE SPECTRUM: '+
+      escapeHtml(sp.label.slice(0,78))+' ('+sp.resolution+' · '+escapeHtml(sp.reagent)+')</text>');
+    svg.push('<text x="'+(W-padR)+'" y="15" text-anchor="end" style="fill:var(--muted)">'+axisLbl+'</text>');
+  }
+
+  /* X 轴刻度 */
+  var span=hi-lo;
+  var step=span>400?100:span>180?50:span>80?20:span>35?10:5;
+  var t0=Math.ceil(lo/step)*step;
+  for(var mv=t0;mv<=hi+1e-9;mv+=step){
+    var tx=X(mv);
+    svg.push('<line x1="'+tx+'" y1="'+(midY-3)+'" x2="'+tx+'" y2="'+(midY+3)+'" stroke="var(--ink)" stroke-width="1"/>');
+    svg.push('<text x="'+tx+'" y="'+(refOnly?(midY+16):(midY+12))+'" text-anchor="middle" style="fill:var(--muted);font-size:9px">'+mv.toFixed(0)+'</text>');
+  }
+
+  /* 防重叠标注（纯文本，无圆点） */
+  function placeLabels(pts,isTop){
+    var vis=pts.filter(function(p){return p.mass>=lo&&p.mass<=hi;})
+      .sort(function(a,b){return (b.matched?1:0)-(a.matched?1:0)||b.raw-a.raw;}).slice(0,16);
+    var placed=[];
+    vis.forEach(function(p){
+      var x=X(p.mass),w=p.label.length*5.3+8;
+      var frac=sc(p.raw)/(isTop?sMaxTop:sMaxBot);
+      var tipY=isTop?(midY-frac*topH):(refOnly?(midY-frac*botH):(midY+frac*botH));
+      var ly=isTop?(Math.max(28,tipY-5)):(refOnly?Math.max(28,tipY-5):Math.min(H-17,tipY+11));
+      var clash=placed.some(function(q){return Math.abs(q.x-x)<(q.w+w)/2&&Math.abs(q.y-ly)<12;});
+      if(!clash){
+        placed.push({x:x,y:ly,w:w});
+        var col=isTop?(p.matched?"#1D4580":"#6C8BB8"):(p.matched||refOnly?"#9E2826":"#C47573");
+        svg.push('<text class="mlbl" style="fill:'+col+'" x="'+x+'" y="'+ly+'" text-anchor="middle">'+escapeHtml(p.label)+'</text>');
+      }
+    });
+  }
+
+  /* 上半部：用户谱图 —— 纯蓝色柱状 bar，不画圆点 */
+  topPts.forEach(function(p){
+    if(p.mass<lo||p.mass>hi)return;
+    var x=X(p.mass),h=Math.max(2,sc(p.raw)/sMaxTop*topH),y=midY-h;
+    var fill=p.matched?"#2B5FA8":"#8FB2DE";
+    var tip=p.label+" · "+(isUMR?"UMR "+p.mass:p.mass.toFixed(4)+" Da")+" · yours "+p.raw.toFixed(2)+"%"+(p.matched?" (matched)":" (yours only)");
+    svg.push('<g class="mstick" data-align-idx="'+p.idx+'"><rect x="'+(x-barW/2).toFixed(2)+'" y="'+y.toFixed(2)+'" width="'+barW.toFixed(2)+'" height="'+h.toFixed(2)+
+      '" fill="'+fill+'" opacity="'+(p.matched?0.95:0.75)+'"><title>'+escapeHtml(tip)+'</title></rect></g>');
+  });
+
+  /* 下半部（或浏览模式正向）：参考谱图 —— 纯红色柱状 bar，不画圆点 */
+  botPts.forEach(function(p){
+    if(p.mass<lo||p.mass>hi)return;
+    var x=X(p.mass),h=Math.max(2,sc(p.raw)/sMaxBot*botH);
+    var y=refOnly?(midY-h):midY;
+    var fill=(p.matched||refOnly)?"#C83E3B":"#E59A98";
+    var tip=p.label+" · "+(isUMR?"UMR "+p.mass:p.mass.toFixed(4)+" Da")+" · ref "+p.raw.toFixed(2)+"%"+(refOnly?"":(p.matched?" (matched)":" (ref only)"));
+    svg.push('<g class="mstick" data-align-idx="'+p.idx+'"><rect x="'+(x-barW/2).toFixed(2)+'" y="'+y.toFixed(2)+'" width="'+barW.toFixed(2)+'" height="'+h.toFixed(2)+
+      '" fill="'+fill+'" opacity="'+(p.matched||refOnly?0.95:0.75)+'"><title>'+escapeHtml(tip)+'</title></rect></g>');
+  });
+
+  if(!refOnly)placeLabels(topPts,true);
+  placeLabels(botPts,false);
+  svg.push('</svg>');
+
+  host.innerHTML='<div class="s-mirror">'+svg.join("")+
+    '<p class="rsub" style="margin:4px 0 0">Blue bars (top) = your spectrum · Red bars (bottom) = reference spectrum (darker = matched, lighter = unique). Drag to pan, scroll to zoom, click any bar to highlight below.</p></div>';
+  bindMirrorDrag(lo,hi);
+}
+
+function bindMirrorDrag(lo,hi){
+  MIRROR_VIEW={lo:lo,hi:hi};
+  var host=document.getElementById("s_mirror");
+  if(!host)return;
+  var svg=host.querySelector("svg");
+  if(svg)svg.style.cursor=MIRROR_DRAG?"grabbing":"grab";
+  if(host.getAttribute("data-mbound")==="1")return;
+  host.setAttribute("data-mbound","1");
+  function mzAt(cx){
+    var el=host.querySelector("svg");if(!el||!MIRROR_VIEW)return null;
+    var r=el.getBoundingClientRect();
+    return MIRROR_VIEW.lo+((cx-r.left)/r.width)*(MIRROR_VIEW.hi-MIRROR_VIEW.lo);
+  }
+  function ensureManual(){
+    if(MIRROR_SPAN===null&&MIRROR_VIEW){
+      MIRROR_SPAN=MIRROR_VIEW.hi-MIRROR_VIEW.lo;
+      MIRROR_CTR=(MIRROR_VIEW.lo+MIRROR_VIEW.hi)/2;
+    }
+  }
+  host.addEventListener("pointerdown",function(e){
+    if(!host.querySelector("svg")||!MIRROR_VIEW)return;
+    var stickEl=e.target.closest?e.target.closest("[data-align-idx]"):null;
+    ensureManual();
+    var w=host.querySelector("svg").getBoundingClientRect().width;
+    MIRROR_DRAG={x:e.clientX,ctr:MIRROR_CTR,w:w,span:MIRROR_SPAN,moved:false,
+      alignIdx:stickEl?stickEl.getAttribute("data-align-idx"):null};
+    try{host.setPointerCapture(e.pointerId);}catch(err){}
+  });
+  host.addEventListener("pointermove",function(e){
+    if(!MIRROR_DRAG)return;
+    if(Math.abs(e.clientX-MIRROR_DRAG.x)>3)MIRROR_DRAG.moved=true;
+    if(!MIRROR_DRAG.moved)return;
+    e.preventDefault();
+    MIRROR_CTR=MIRROR_DRAG.ctr-((e.clientX-MIRROR_DRAG.x)/MIRROR_DRAG.w)*MIRROR_DRAG.span;
+    redrawMirror();
+  });
+  function endM(e){
+    if(!MIRROR_DRAG)return;
+    var hitIdx=!MIRROR_DRAG.moved?MIRROR_DRAG.alignIdx:null;
+    MIRROR_DRAG=null;
+    try{host.releasePointerCapture(e.pointerId);}catch(err){}
+    if(hitIdx!==null)highlightAlignRow(hitIdx);
+  }
+  host.addEventListener("pointerup",endM);
+  host.addEventListener("pointercancel",endM);
+  host.addEventListener("wheel",function(e){
+    if(!host.querySelector("svg")||!MIRROR_VIEW)return;
+    e.preventDefault();
+    ensureManual();
+    mirrorZoom(e.deltaY>0?1.18:1/1.18,mzAt(e.clientX));
+  },{passive:false});
+}
+function highlightAlignRow(idx){
+  var rows=document.querySelectorAll("#s_align tr.s-hl");
+  for(var i=0;i<rows.length;i++)rows[i].classList.remove("s-hl");
+  var tr=document.getElementById("s-al-"+idx);
+  if(tr){tr.classList.add("s-hl");try{tr.scrollIntoView({block:"nearest",behavior:"smooth"});}catch(e){}}
+}
+
+function renderAlignmentSection(host,res,refOnly){
+  if(!host||!res)return;
+  var sp=res.ref,al=res.aligned||[],isUMR=!!res.isUMR;
+  var metaItems=[];
+  if(sp.precursor)metaItems.push('<span>Precursor: <b>'+escapeHtml(sp.precursor)+'</b></span>');
+  if(sp.oxidant)metaItems.push('<span>Oxidant: <b>'+escapeHtml(sp.oxidant)+'</b></span>');
+  if(sp.nox_regime)metaItems.push('<span>NOx: <b>'+escapeHtml(sp.nox_regime)+'</b></span>');
+  if(sp.hom_yield_pct)metaItems.push('<span>HOM yield: <b>'+escapeHtml(sp.hom_yield_pct)+'%</b></span>');
+  if(sp.instrument)metaItems.push('<span>Instrument: <b>'+escapeHtml(sp.instrument)+'</b></span>');
+  if(sp.environment)metaItems.push('<span>Env: <b>'+escapeHtml(sp.environment)+'</b></span>');
+  var h='<div class="s-meta"><div><span class="s-typepill '+(isUMR?'umr':'hr')+'" style="margin-right:6px">'+sp.resolution+'</span><b>'+escapeHtml(sp.label)+'</b> · '+
+    (sp.doi?'<a class="doi" href="'+doiHref(sp.doi)+'" target="_blank" rel="noopener">'+escapeHtml(sp.reference)+'</a>':escapeHtml(sp.reference))+
+    (sp.locator?' <span class="loc">'+escapeHtml(sp.locator)+'</span>':'')+'</div>'+
+    (isUMR&&!refOnly?'<div style="color:#8A5A00;font-size:12px;margin-top:3px">Early-literature UMR reference: your high-resolution peaks were summed into integer unit-mass bins before correlation.</div>':'')+
+    (sp.band_split?'<div style="color:var(--muted);font-size:12px;margin-top:3px">'+escapeHtml(sp.band_split)+'</div>':'')+
+    (metaItems.length?'<div class="s-meta-grid">'+metaItems.join("")+'</div>':'')+'</div>';
+
+  var nM=al.filter(function(x){return x.status==="matched";}).length;
+  var nMs=al.filter(function(x){return x.status==="missing";}).length;
+  var nO=al.filter(function(x){return x.status==="only";}).length;
+  if(!refOnly){
+    h+='<div class="s-ftabs">'+
+      [["all","All ("+al.length+")"],["matched","Matched ("+nM+")"],["missing","Ref only ("+nMs+")"],["only","Yours only ("+nO+")"]].map(function(p){
+        return '<button type="button" class="s-ftab" aria-pressed="'+(SPEC_ALIGN_FILT===p[0]?'true':'false')+'" onclick="setSpecAlignFilt(\''+p[0]+'\')">'+p[1]+'</button>';
+      }).join("")+'</div>';
+  }
+
+  var shown=refOnly?al:al.filter(function(x){return SPEC_ALIGN_FILT==="all"||x.status===SPEC_ALIGN_FILT;});
+  h+='<div class="scroller" style="max-height:46vh"><table class="rep" style="margin-top:0"><tr>'+
+    (refOnly?'':'<th>Status</th>')+
+    '<th>'+(isUMR?'Unit Mass (UMR)':'Neutral Mass (Da)')+'</th>'+
+    '<th>'+(isUMR?'Contributing Neutrals':'Neutral Molecule')+'</th>'+
+    (refOnly?'':'<th>Your Norm %</th>')+
+    '<th>Ref Norm %</th><th>Notes</th><th></th></tr>';
+
+  shown.forEach(function(item){
+    var origIdx=al.indexOf(item);
+    var stBadge='<span class="s-st '+item.status+'">'+(item.status==="matched"?"Matched":(item.status==="missing"?"Ref only":"Yours only"))+'</span>';
+    var qJump=isUMR?(item.contributors&&item.contributors.length?item.contributors[0]:String(item.mass)):item.neutral;
+    var qReag=sp.reagent||"";
+    h+='<tr id="s-al-'+origIdx+'">'+
+      (refOnly?'':('<td>'+stBadge+'</td>'))+
+      '<td class="mono">'+(isUMR?item.mass:(item.mass?item.mass.toFixed(4):"—"))+'</td>'+
+      '<td class="mono">'+(item.neutral?pretty(item.neutral):'<span style="color:var(--muted)">—</span>')+'</td>'+
+      (refOnly?'':('<td class="mono" style="color:#2B5FA8">'+(item.userPct!==null?('<b>'+item.userPct.toFixed(2)+'%</b>'):'<span style="color:var(--muted)">—</span>')+'</td>'))+
+      '<td class="mono" style="color:#C83E3B">'+(item.refPct!==null?('<b>'+item.refPct.toFixed(2)+'%</b>'):'<span style="color:var(--muted)">—</span>')+'</td>'+
+      '<td style="color:var(--muted);font-size:11.5px">'+escapeHtml(item.note||"")+'</td>'+
+      '<td style="text-align:right">'+(qJump?'<button type="button" class="s-insp" onclick="inspectInSinglePeak(\''+escapeHtml(qJump)+'\',\''+escapeHtml(qReag)+'\')">Inspect &rarr;</button>':'')+'</td>'+
+    '</tr>';
+  });
+  h+='</table></div>';
+  host.innerHTML=h;
+}
+
+function renderDBVerifySection(host,dbv,userSpec){
+  if(!host||!dbv)return;
+  var pChips=dbv.topPapers.map(function(p){
+    return '<span class="s-pchip">'+escapeHtml(p.name)+' <b>'+p.count+'/'+userSpec.peaks.length+'</b></span>';
+  }).join("");
+  var lChips=dbv.topLists.map(function(l){
+    return '<span class="s-pchip" style="background:#F3F6F0">'+escapeHtml(l.name)+' <b>'+l.count+'/'+userSpec.peaks.length+'</b></span>';
+  }).join("");
+  var h='<details class="secondary" style="margin-top:20px" open><summary>Database-Wide Neutral Molecule Verification · '+
+    dbv.litHitsN+'/'+userSpec.peaks.length+' neutrals in Literature DB ('+DB.length+' records) · '+
+    dbv.ionHitsN+'/'+userSpec.peaks.length+' in Ion Library ('+IONDB.length+' ions)</summary>'+
+    '<div style="margin-top:10px">'+
+      (pChips?'<div class="flabel" style="margin-bottom:4px">Top matching papers in Literature DB (cross-reagent)</div><div class="s-paperchips">'+pChips+'</div>':'')+
+      (lChips?'<div class="flabel" style="margin-bottom:4px">Top matching measured peak lists</div><div class="s-paperchips">'+lChips+'</div>':'')+
+      '<div class="scroller" style="max-height:42vh;margin-top:8px"><table class="rep" style="margin-top:0">'+
+      '<tr><th>Neutral Molecule</th><th>Neutral Mass</th><th>DBE</th><th>Norm %</th><th>Input Formula(s)</th><th>Literature DB &amp; Identity</th><th>Ion Library</th><th></th></tr>';
+  dbv.rows.forEach(function(rw){
+    var u=rw.u;
+    var litCell=rw.nPapers
+      ? ('<b>'+rw.nPapers+'</b> paper'+(rw.nPapers>1?'s':'')+(rw.hasOrbi?' <span class="inst-orbi">Orbitrap</span>':'')+
+         (rw.reagents.length?' <span class="det-pill">'+escapeHtml(rw.reagents.join(", "))+'</span>':'')+
+         (rw.topIdent?'<br><span style="color:var(--accent);font-size:11.5px">'+escapeHtml(rw.topIdent)+'</span>':''))
+      : '<span style="color:var(--muted)">0</span>';
+    h+='<tr>'+
+      '<td class="mono"><b>'+pretty(rw.neutral)+'</b></td>'+
+      '<td class="mono">'+u.neutralMass.toFixed(4)+'</td>'+
+      '<td class="mono">'+(rw.dbe||"—")+'</td>'+
+      '<td class="mono">'+u.relPct.toFixed(2)+'%</td>'+
+      '<td class="mono" style="color:var(--muted);font-size:11.5px">'+escapeHtml(u.rawFormulas.join("; "))+'</td>'+
+      '<td>'+litCell+'</td>'+
+      '<td class="mono">'+(rw.nLists?('<b>'+rw.nLists+'</b> list'+(rw.nLists>1?'s':'')):'<span style="color:var(--muted)">0</span>')+'</td>'+
+      '<td style="text-align:right"><button type="button" class="s-insp" onclick="inspectInSinglePeak(\''+escapeHtml(rw.neutral)+'\',\''+escapeHtml(rw.reagentHint)+'\')">Inspect &rarr;</button></td>'+
+    '</tr>';
+  });
+  h+='</table></div></div></details>';
+  host.innerHTML=h;
+}
+
+function importRefCSV(ev){
+  var file=ev.target.files[0];if(!file)return;
+  var fr=new FileReader();
+  fr.onload=function(){
+    var msg=document.getElementById("r_msg");
+    try{
+      var n=applyRefCSV(fr.result);
+      if(!n)throw new Error("no valid reference spectrum rows found");
+      buildSpecFilters();
+      if(ACTIVE_TAB==="s")renderSpectrumTab();
+      if(msg){msg.className="msg";msg.textContent="Loaded "+REFSPECTRA.length+" quantitative reference spectra ("+n+" total rows)";}
+    }catch(e){
+      if(msg){msg.className="msg err";msg.textContent="Import failed: "+e.message;}
+    }
+    ev.target.value="";
+  };
+  fr.readAsText(file,"utf-8");
+}
+function exportRefCSV(){
+  var lines=[REF_COLS.join(",")];
+  REFDB.forEach(function(r){lines.push(REF_COLS.map(function(c){return csvEscape(r[c]);}).join(","));});
+  var blob=new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="cims_refspectra.csv";a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  var m=document.getElementById("r_msg");
+  if(m){m.className="msg";m.textContent="Exported "+REFDB.length+" rows ("+REFSPECTRA.length+" quantitative spectra)";}
+}
+
+function exportSpecVerificationCSV(){
+  if(!SPEC_LAST_USER||!SPEC_LAST_DBV)return;
+  var cols=["neutral_formula","neutral_mass_da","dbe","norm_abundance_pct","input_formulas","detected_reagent","lit_papers","orbitrap_uhr","top_identity","ion_peaklists"];
+  var lines=[cols.join(",")];
+  SPEC_LAST_DBV.rows.forEach(function(rw){
+    var u=rw.u;
+    lines.push([
+      rw.neutral,u.neutralMass.toFixed(4),rw.dbe,u.relPct.toFixed(3),
+      u.rawFormulas.join("; "),SPEC_LAST_USER.detectedReagent,
+      rw.nPapers,rw.hasOrbi?"yes":"no",rw.topIdent,rw.nLists
+    ].map(csvEscape).join(","));
+  });
+  var blob=new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="cims_spectrum_verification.csv";a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+}
+
 /* fetch 不一定存在（老浏览器、非浏览器环境）。这里必须返回 rejected Promise
    而不是同步抛错——bootstrapData 在 init 里调用，同步抛错会连累整个启动。*/
 /* 出错时把**具体哪个地址**失败了带出来。
@@ -4046,9 +5587,10 @@ function hydrateFromIDB(){
   return Promise.all([
     idbGet("peaks_v3"),
     idbGet("ions_v2"),
+    idbGet("ref_v1"),
     idbGet("data_version")
   ]).then(function(res){
-    var p=res[0],io=res[1],v=res[2];
+    var p=res[0],io=res[1],rf=res[2],v=res[3];
     if(!DB.length&&Array.isArray(p)&&p.length){
       DB=p;
       DB.forEach(function(r,i){
@@ -4061,8 +5603,12 @@ function hydrateFromIDB(){
       IONDB=io;
       invalidateIonIndex();
     }
+    if(!REFDB.length&&Array.isArray(rf)&&rf.length){
+      REFDB=rf;
+      rebuildRefSpectra();
+    }
     if(!DATA_VERSION&&v){setDataVersion(v);}
-    if(DB.length||IONDB.length){renderCount();buildFilters();}
+    if(DB.length||IONDB.length||REFDB.length){renderCount();buildFilters();buildSpecFilters();}
   }).catch(function(){});
 }
 function bootstrapData(){
@@ -4070,26 +5616,36 @@ function bootstrapData(){
   return hydrateFromIDB().then(function(){
     return tryFetch(DATA_LOCAL+"data-manifest.json").then(function(t){
       var mf=JSON.parse(t);
+      var hasRef=(mf.files||[]).some(function(f){return f.name==="cims_refspectra.csv";});
       var stale=(mf.version&&mf.version!==DATA_VERSION);
-      if(DB.length&&IONDB.length&&!stale)return;      // IDB/缓存有效，直接用
-      return Promise.all([
+      var needRef=(hasRef&&!REFDB.length);
+      if(DB.length&&IONDB.length&&!stale&&!needRef)return;      // IDB/缓存有效，直接用
+      var tasks=[
         tryFetch(DATA_LOCAL+"cims_peaklist.csv").then(applyLitCSV),
         tryFetch(DATA_LOCAL+"cims_ionlist.csv").then(applyIonCSV)
-      ]).then(function(){
+      ];
+      if(hasRef)tasks.push(tryFetch(DATA_LOCAL+"cims_refspectra.csv").then(applyRefCSV).catch(function(){return 0;}));
+      return Promise.all(tasks).then(function(){
         if(stale&&DATA_VERSION)noteRefreshed(DATA_VERSION,mf.version);
         setDataVersion(mf.version);
       });
     }).catch(function(){
       /* 同源装载失败（单文件版、或 file:// 打开）→ 用内嵌快照 */
       var stale=(snapVer&&snapVer!==DATA_VERSION);
-      if(DB.length&&IONDB.length&&!stale)return;
+      var snapRefTxt=embeddedCSV("snap_ref");
+      var needRef=(!!snapRefTxt&&!REFDB.length);
+      if(DB.length&&IONDB.length&&!stale&&!needRef)return;
       var a=embeddedCSV("snap_lit"),b=embeddedCSV("snap_ion");
       if(a)applyLitCSV(a);
       if(b)applyIonCSV(b);
+      if(snapRefTxt)applyRefCSV(snapRefTxt);
       if(stale&&DATA_VERSION)noteRefreshed(DATA_VERSION,snapVer);
       if(snapVer)setDataVersion(snapVer);
     });
-  }).then(function(){renderCount();buildFilters();});
+  }).then(function(){
+    renderCount();buildFilters();buildSpecFilters();
+    if(ACTIVE_TAB==="s")renderSpectrumTab();
+  });
 }
 function noteRefreshed(from,to){
   var m=document.getElementById("u_msg");
@@ -4115,19 +5671,18 @@ function checkUpdate(){
     return fetchFromMirrors("data-manifest.json");
   }).then(function(res){
     var mf=JSON.parse(res.text);
-    if(mf.version&&mf.version===DATA_VERSION){
+    var want={};(mf.files||[]).forEach(function(f){want[f.name]=f;});
+    var needRefNow=(!!want["cims_refspectra.csv"]&&!REFDB.length);
+    if(mf.version&&mf.version===DATA_VERSION&&!needRefNow){
       msg.textContent="Already up to date ("+mf.version+", via "+res.mirror+")";
       return;
     }
-    msg.textContent="New version "+mf.version+" — downloading…";
-    var want={};(mf.files||[]).forEach(function(f){want[f.name]=f;});
-    return Promise.all([
-      fetchFromMirrors("cims_peaklist.csv"),
-      fetchFromMirrors("cims_ionlist.csv")
-    ]).then(function(rs){
+    msg.textContent=(needRefNow?"Syncing reference spectra (":"New version ")+mf.version+(needRefNow?")…":" — downloading…");
+    var names=["cims_peaklist.csv","cims_ionlist.csv"];
+    if(want["cims_refspectra.csv"])names.push("cims_refspectra.csv");
+    return Promise.all(names.map(function(nm){return fetchFromMirrors(nm);})).then(function(rs){
       return Promise.all(rs.map(function(r){return sha256Both(r.text);})).then(function(hs){
-        var names=["cims_peaklist.csv","cims_ionlist.csv"];
-        for(var i=0;i<2;i++){
+        for(var i=0;i<names.length;i++){
           var exp=want[names[i]]&&want[names[i]].sha256;
           var got=hs[i]||[];
           if(!exp||!got[0])continue;                    // 无 crypto.subtle 时跳过校验
@@ -4135,9 +5690,12 @@ function checkUpdate(){
             throw new Error(names[i]+" failed checksum — update abandoned, local data untouched");
         }
         var n1=applyLitCSV(rs[0].text),n2=applyIonCSV(rs[1].text);
-        setDataVersion(mf.version);renderCount();buildFilters();runQuery();
+        var n3=(rs[2]?applyRefCSV(rs[2].text):0);
+        setDataVersion(mf.version);renderCount();buildFilters();buildSpecFilters();runQuery();
+        if(ACTIVE_TAB==="s")renderSpectrumTab();
         msg.className="msg";
-        msg.textContent="Updated to "+mf.version+": "+n1+" literature records, "+n2+" ions (via "+res.mirror+")";
+        msg.textContent="Updated to "+mf.version+": "+n1+" literature records, "+n2+" ions"+
+          (n3?(", "+REFSPECTRA.length+" ref spectra"):"")+" (via "+res.mirror+")";
       });
     });
   }).catch(function(e){
@@ -4172,10 +5730,10 @@ function checkUpdate(){
       el.addEventListener("change",renderBatch);
     });
   }
-  load();loadIons();
+  load();loadIons();loadRefSpectra();
   try{DATA_VERSION=window.localStorage.getItem("cims_data_version")||"";}catch(e){}
   setDataVersion(DATA_VERSION);
-  renderCount();loadReagentSel();loadPhase();buildFilters();
+  renderCount();loadReagentSel();loadPhase();buildFilters();buildSpecFilters();
   document.getElementById("results").innerHTML=
     '<div class="empty"><b>Enter the ion formula you read off the spectrum</b>Include the charge sign, e.g. C10H16NO11−. No sign means a neutral molecule; a plain number means an ion m/z.</div>';
   BOOT=bootstrapData();
