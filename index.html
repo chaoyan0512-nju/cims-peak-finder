@@ -2167,14 +2167,15 @@ function buildMolecularOverview(opts){
       }
     });
 
-    var subj=formula?("<b>"+pretty(formula)+(isRad?'<span class="dot">•</span>':'')+"</b>"):"This species";
+    var subjMid=formula?("<b>"+pretty(formula)+(isRad?'<span class="dot">•</span>':'')+"</b>"):"this species";
+    var subjCap=formula?("<b>"+pretty(formula)+(isRad?'<span class="dot">•</span>':'')+"</b>"):"This species";
     var sLead="";
     if(ids.length){
-      sLead="Across peer-reviewed CIMS studies, "+subj+" is assigned to <b>"+
+      sLead="Across peer-reviewed CIMS studies, "+subjMid+" is assigned to <b>"+
         ids.map(escapeHtml).join(" / ")+"</b>"+
         (precs.length?(", associated with "+precs.map(escapeHtml).join("; ")):"")+".";
     }else{
-      sLead=subj+" is catalogued in <b>"+lit.length+"</b> published CIMS record"+(lit.length>1?"s":"")+
+      sLead=subjCap+" is catalogued in <b>"+lit.length+"</b> published CIMS record"+(lit.length>1?"s":"")+
         (precs.length?(" ("+precs.map(escapeHtml).join("; ")+")"):"")+
         ", without a specific constitutional isomer name assigned in the source text.";
     }
@@ -2958,12 +2959,29 @@ function runQueryInner(){
     renderMassInterp(iv,c,ppm);
   }
 
+  /* 当输入为带电荷离子式且未勾选试剂离子（或无法还原）时：
+     绝不可把离子式当作中性分子式去查 litIdx.byNeu！
+     仅当零推断精确离子命中 dLit 全部一致指向同一个中性分子式时，才沿用该中性式查跨试剂互证。*/
+  var unanimousLitNeutral=null;
+  if(iv.route==="ion"&&!restoredFrom&&dLit.length){
+    var uSet={};
+    dLit.forEach(function(r){if(r.formula)uSet[canon(r.formula)]=1;});
+    var uKeys=Object.keys(uSet);
+    if(uKeys.length===1)unanimousLitNeutral=uKeys[0];
+  }
+
   /* 决定质量亏损标尺的参考轴（axis）、名义质量锚点（rulerAnchor）与查询焦点（explicitQueryMass） */
   var axis=null,rulerAnchor=null,explicitQueryMass=null;
   if(iv.route==="ion"&&restoredFrom){
     axis={reagent:restoredFrom.cand.reagents[0],detection:restoredFrom.cand.det};
     explicitQueryMass=ionMz(restoredFrom.cand.mass,axis.reagent,axis.detection);
     rulerAnchor=Math.round(explicitQueryMass);
+  }else if(iv.route==="ion"&&!restoredFrom){
+    explicitQueryMass=fmass(iv.ionAtoms)-iv.charge*ME;
+    rulerAnchor=Math.round(explicitQueryMass);
+    if(unanimousLitNeutral&&dLit[0]){
+      axis={reagent:dLit[0].reagent,detection:dLit[0].detection||"adduct"};
+    }
   }else if(iv.route==="neutral"){
     if(activeNeuChan){
       axis={reagent:activeNeuChan.reagent,detection:activeNeuChan.det};
@@ -3007,7 +3025,30 @@ function runQueryInner(){
   }
   var target=null,anchorNominal=null;
 
-  if(c.mode==="formula"){
+  if(iv.route==="ion"&&!restoredFrom){
+    /* 离子输入但无还原结果：严禁把离子式当成中性式查 litIdx.byNeu */
+    var qIonNom=(rulerAnchor!==null)?rulerAnchor:Math.round(fmass(iv.ionAtoms));
+    if(unanimousLitNeutral){
+      var uAtoms=parseFormula(unanimousLitNeutral);
+      target=uAtoms?fmass(uAtoms):null;
+      anchorNominal=target?Math.round(target):qIonNom;
+      (litIdx.byNeu[unanimousLitNeutral]||[]).forEach(function(e){if(passSceneEnv(e.r))push(e.r,"formula");});
+      if(!groups[unanimousLitNeutral]&&uAtoms)groups[unanimousLitNeutral]={records:[],via:{formula:1},atoms:uAtoms,ghost:true};
+    }else{
+      anchorNominal=qIonNom;
+      dLit.forEach(function(r){push(r,"ion");});
+    }
+    var intBucketIon=litIdx.byIonNom[qIonNom]||[];
+    var seenDLit={};
+    dLit.forEach(function(r){seenDLit[r.id||(canon(r.formula)+"|"+r.reagent+"|"+r.reference)]=1;});
+    for(var ji0=0;ji0<intBucketIon.length;ji0++){
+      var ie0=intBucketIon[ji0];
+      if(unanimousLitNeutral&&ie0.nf===unanimousLitNeutral)continue;
+      var k0=ie0.r.id||(ie0.nf+"|"+ie0.r.reagent+"|"+ie0.r.reference);
+      if(seenDLit[k0])continue;
+      if(passFilter(ie0.r))push(ie0.r,"interference");
+    }
+  }else if(c.mode==="formula"){
     var qf=hill(c.value);
     target=fmass(c.value);anchorNominal=Math.round(target);
     (litIdx.byNeu[qf]||[]).forEach(function(e){ if(passSceneEnv(e.r))push(e.r,"formula"); });
@@ -3055,22 +3096,24 @@ function runQueryInner(){
     }
   }
 
-  var crossLit=(c.mode==="formula"&&groups[hill(c.value)])?groups[hill(c.value)].records:[];
-  var hintNeu=(iv.route==="neutral")?hill(iv.neutralAtoms):(restoredFrom?restoredFrom.cand.formula:"");
+  var crossKey=(iv.route==="ion"&&!restoredFrom)?unanimousLitNeutral:(c.mode==="formula"?hill(c.value):null);
+  var crossLit=(crossKey&&groups[crossKey])?groups[crossKey].records:[];
+  var hintNeu=(iv.route==="neutral")?hill(iv.neutralAtoms):(restoredFrom?restoredFrom.cand.formula:(unanimousLitNeutral||""));
   renderReported(dLit,dPk,repLabel,{
     route:iv.route,crossLit:crossLit,hintNeutral:hintNeu,focusMz:explicitQueryMass
   });
   renderVerdict(qIonStr,candList,restoredFrom,dLit,dPk,repLabel,crossLit,{
-    iv:iv,origC:origC,activeNeuChan:activeNeuChan,neuChanBundle:neuChanBundle,focusMz:explicitQueryMass
+    iv:iv,origC:origC,activeNeuChan:activeNeuChan,neuChanBundle:neuChanBundle,focusMz:explicitQueryMass,
+    unanimousLitNeutral:unanimousLitNeutral
   });
 
   /* 生成数据库以外的可能分子式（质量查询下按倒算的中性质量生成，再投影回离子轴） */
   var gen=[];
   if(document.getElementById("optGen").checked&&rulerAnchor!==null){
     var genTarget=null,tolDa=0.5;
-    if(c.mode==="formula"){
+    if(c.mode==="formula"&&!(iv.route==="ion"&&!restoredFrom&&!unanimousLitNeutral)){
       genTarget=target;
-      tolDa=target*ppm/1e6;
+      tolDa=target?target*ppm/1e6:0.5;
     }else if(iv.restos.length){
       var e0=iv.restos[0];
       genTarget=(e0.adduct!=null&&e0.adduct>0)?e0.adduct:e0.transfer;
@@ -3319,6 +3362,25 @@ function renderVerdict(qIonStr,cands,restoredFrom,lit,pk,massLabel,crossLit,ctx)
         if(!hasAny)note='No direct entry for this ion in either database; neutral composition above assumes '+DET_LABEL[cand.det]+'.';
         var allPkI=allPeakHitsForNeutral(cand.atoms);
         overviewHtml=buildMolecularOverview({formula:cand.formula,ionFormula:qIonStr,lit:allLit,pk:allPkI.length?allPkI:pk});
+      }else if(ctx.unanimousLitNeutral){
+        var uF=ctx.unanimousLitNeutral,uA=parseFormula(uF)||{},uMass=fmass(uA);
+        var uReag=(lit[0]&&lit[0].reagent)||selR0,uDet=(lit[0]&&lit[0].detection)||"adduct";
+        var Ru=reagent(uReag),uDbe=rdbe(uA,dbeOpts(uReag));
+        var uRad=Math.abs(uDbe-Math.round(uDbe))>1e-9;
+        var uMz=ionMz(uMass,uReag,uDet);
+        var uOc=uA.C?((uA.O||0)/uA.C):0,uHc=uA.C?((uA.H||0)/uA.C):0;
+        headHtml='<div class="vhead">'+
+          '<span class="vformula">'+pretty(uF)+(uRad?'<span class="dot">•</span>':'')+'</span>'+
+          '<span class="varrow">&larr;</span>'+
+          '<span class="vcluster" style="color:'+Ru.color+'">'+prettyIon(qIonStr,uReag)+
+            '<small>'+escapeHtml(ionLabel(uF,uReag,uDet))+' · m/z <b>'+uMz.toFixed(4)+'</b></small></span>'+
+          (identI?'<span class="vident">'+escapeHtml(identI)+'</span>':'')+
+        '</div>';
+        propsHtml='Matched neutral mass <b>'+uMass.toFixed(4)+' Da</b> · DBE <b>'+dbeText(uDbe)+'</b>'+
+          (uA.C?(' · O/C <b>'+uOc.toFixed(2)+'</b> · H/C <b>'+uHc.toFixed(2)+'</b>'):'')+
+          ' · exact ion match under <b>'+escapeHtml(uReag)+'</b>';
+        var allPkU=allPeakHitsForNeutral(uA);
+        overviewHtml=buildMolecularOverview({formula:uF,ionFormula:qIonStr,lit:allLit,pk:allPkU.length?allPkU:pk});
       }else{
         var mz0=(pk[0]&&pk[0].mz)?(+pk[0].mz).toFixed(4):"";
         headHtml='<div class="vhead"><span class="vformula">'+prettyIon(qIonStr,selR0)+'</span></div>';
