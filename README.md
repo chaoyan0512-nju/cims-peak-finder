@@ -22,7 +22,7 @@ No internet? A single-file version with the data built in is in
 |---|---|---|
 | **Literature database** | 5,731 (41 papers) | A **neutral molecule** reported and assigned in a published paper (18-column structured chemical interpretation) |
 | **Ion library** | 8,906 (6 public peak lists) | An **ion** present in the fitted peak list of a real measurement |
-| **Reference spectra** | 406 (18 spectra) | Quantitative single-precursor chamber & ambient PMF factor reference spectra |
+| **Reference spectra** | 6,199 (28 spectra · 19 quantitative) | Quantitative single-precursor chamber & ambient PMF factor reference spectra |
 
 The two are kept separate on purpose. A literature record has been through peer
 review; a peak-list entry only means somebody fitted that peak. The interface

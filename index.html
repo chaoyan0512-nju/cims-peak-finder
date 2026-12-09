@@ -478,10 +478,39 @@ tr.derived.box>td:first-child{box-shadow:inset 3px 0 0 0 #B3261E}
 tr.off td{opacity:.4}
 .dbtable{width:100%;border-collapse:collapse;font-size:12.5px}
 .dbtable th{font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;
-  color:var(--muted);text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
-.dbtable td{padding:6px 8px;border-bottom:1px solid var(--line-soft)}
+  color:var(--muted);text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:2;white-space:nowrap}
+.dbtable th.sortable{cursor:pointer;user-select:none}
+.dbtable th.sortable:hover{color:var(--ink);background:#F6F9FA}
+.dbtable th.sortable.sorted{color:var(--accent)}
+.dbtable th .sarr{margin-left:4px;font-size:9px;opacity:.85}
+.dbtable td{padding:6px 8px;border-bottom:1px solid var(--line-soft);vertical-align:top}
 .dbtable td.mono{font-family:var(--mono)}
+.rowact button.edit-btn:hover{color:var(--accent)}
 .scroller{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:3px}
+.db-toolbar{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding:10px 12px;background:#F7FAFB;border:1px solid var(--line);border-radius:4px}
+.db-trow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.db-search{flex:1 1 260px;min-width:200px;padding:7px 10px;border:1px solid var(--line);border-radius:3px;font-family:var(--sans);font-size:13px;background:#fff;color:var(--ink)}
+.db-search:focus{outline:none;border-color:var(--accent)}
+.db-sel{padding:6px 8px;border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink);font-size:12px;max-width:240px}
+.db-sel:focus{outline:none;border-color:var(--accent)}
+.db-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;font-size:12px;color:var(--muted)}
+.db-bar b{color:var(--ink)}
+.db-pager{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.db-pager button{padding:3px 9px;border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink);font-family:var(--mono);font-size:11px;cursor:pointer}
+.db-pager button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.db-pager button:disabled{opacity:.4;cursor:not-allowed}
+.db-pager .pginfo{font-family:var(--mono);font-size:11px;color:var(--muted);padding:0 4px}
+.db-modal-backdrop{position:fixed;inset:0;background:rgba(16,22,25,.48);z-index:999;display:flex;align-items:center;justify-content:center;padding:18px}
+.db-modal-backdrop[hidden]{display:none}
+.db-modal{background:#fff;border:1px solid var(--line);border-radius:6px;width:min(820px,96vw);max-height:90vh;overflow:auto;padding:18px 20px;box-shadow:0 18px 48px rgba(16,22,25,.24)}
+.db-modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
+.db-modal-head h3{margin:0;font-size:15.5px;color:var(--ink)}
+.db-modal-close{background:none;border:1px solid var(--line);border-radius:3px;padding:3px 9px;cursor:pointer;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.db-modal-close:hover{border-color:var(--ink);color:var(--ink)}
+.db-liveprev{font-family:var(--mono);font-size:11.5px;color:var(--muted);background:#F5F8FA;border:1px solid var(--line-soft);border-radius:3px;padding:6px 10px;margin-bottom:12px}
+.db-liveprev b{color:var(--ink)}
+.db-modal textarea{width:100%;min-height:58px;padding:7px 9px;border:1px solid var(--line);border-radius:3px;font-family:var(--sans);font-size:13px;color:var(--ink);resize:vertical}
+.db-modal textarea:focus{outline:none;border-color:var(--accent)}
 /* ---------- Feature 1: 单峰原文化学释义卡片与峰表子来源徽章 ---------- */
 .vconsensus{margin-top:12px;padding:9px 12px;background:#F6F9FA;border-left:3px solid var(--accent);
   border-radius:0 3px 3px 0;font-size:12.5px;line-height:1.55;color:var(--ink)}
@@ -2275,7 +2304,7 @@ function renderLiteratureSection(host,selLit,crossLit,hintNeutral){
       '<td class="mono" style="color:'+R.color+';font-weight:600">'+escapeHtml(r.reagent)+'</td>'+
       '<td>'+src+'</td>'+
       '<td style="color:var(--muted)">'+instBadge(r)+escapeHtml(scene)+'</td>'+
-      (MAINT?'<td class="rowact"><button title="Delete this record" onclick="delRecord(\''+r.id+'\')">del</button></td>':'')+
+      (MAINT?'<td class="rowact"><button class="edit-btn" title="Edit this record" onclick="editFromQuery(\''+r.id+'\')">edit</button><button title="Delete this record" onclick="delRecord(\''+r.id+'\')">del</button></td>':'')+
       '</tr>');
     if(strip){
       var iCls=["r-interp"];
@@ -3158,7 +3187,7 @@ function renderHit(formula,g,c){
         '<td>'+ph+'</td>'+
         '<td class="ref">'+refHtml+'</td>'+
         '<td class="env" style="color:var(--muted)">'+instBadge(r)+escapeHtml(scene)+'</td>'+
-        (MAINT?'<td class="rowact"><button title="Delete this record" onclick="delRecord(\''+r.id+'\')">del</button></td>':'')+
+        (MAINT?'<td class="rowact"><button class="edit-btn" title="Edit this record" onclick="editFromQuery(\''+r.id+'\')">edit</button><button title="Delete this record" onclick="delRecord(\''+r.id+'\')">del</button></td>':'')+
       '</tr>'
     );
     if(strip){
@@ -3988,11 +4017,158 @@ function delRecord(id){
   save();buildFilters();runQuery();renderDB();
 }
 
-/* ---------------- 数据库视图 ---------------- */
+/* ---------------- 数据库视图（搜索、多维筛选、排序、分页、单条编辑） ---------------- */
+var DB_VIEW={q:"",reagent:"",setting:"",biome:"",phase:"",basis:"",det:"",ref:"",sortBy:"formula",sortDir:1,page:1,pageSize:50};
+var DB_EDIT_ID=null,_dbSearchTimer=null,_dbLastFiltered=[];
+
+function onDBSearchInput(){
+  clearTimeout(_dbSearchTimer);
+  _dbSearchTimer=setTimeout(function(){
+    var el=document.getElementById("db_q");
+    DB_VIEW.q=el?el.value.trim():"";
+    DB_VIEW.page=1;
+    renderDB();
+  },120);
+}
+function onDBFilterChange(){
+  var map=[["reagent","db_f_reagent"],["setting","db_f_setting"],["biome","db_f_biome"],
+           ["phase","db_f_phase"],["basis","db_f_basis"],["det","db_f_det"],["ref","db_f_ref"]];
+  map.forEach(function(p){
+    var el=document.getElementById(p[1]);
+    if(el)DB_VIEW[p[0]]=el.value;
+  });
+  DB_VIEW.page=1;
+  renderDB();
+}
+function onDBPageSizeChange(){
+  var el=document.getElementById("db_psize");
+  var v=el?parseInt(el.value,10):50;
+  DB_VIEW.pageSize=(isFinite(v)&&v>0)?v:50;
+  DB_VIEW.page=1;
+  renderDB();
+}
+function resetDBFilters(){
+  DB_VIEW.q="";DB_VIEW.reagent="";DB_VIEW.setting="";DB_VIEW.biome="";
+  DB_VIEW.phase="";DB_VIEW.basis="";DB_VIEW.det="";DB_VIEW.ref="";DB_VIEW.page=1;
+  ["db_q","db_f_reagent","db_f_setting","db_f_biome","db_f_phase","db_f_basis","db_f_det","db_f_ref"].forEach(function(id){
+    var el=document.getElementById(id);if(el)el.value="";
+  });
+  renderDB();
+}
+function setDBSort(col){
+  if(DB_VIEW.sortBy===col)DB_VIEW.sortDir=-DB_VIEW.sortDir;
+  else{DB_VIEW.sortBy=col;DB_VIEW.sortDir=1;}
+  DB_VIEW.page=1;
+  renderDB();
+}
+function setDBPage(p){
+  var totalPages=Math.max(1,Math.ceil(_dbLastFiltered.length/DB_VIEW.pageSize));
+  DB_VIEW.page=Math.min(totalPages,Math.max(1,p));
+  renderDB();
+}
+function syncDBPaperOptions(){
+  var sel=document.getElementById("db_f_ref");
+  if(!sel||!sel.options)return;
+  var counts={};
+  for(var i=0;i<DB.length;i++){
+    var rf=DB[i].reference||"";
+    if(rf)counts[rf]=(counts[rf]||0)+1;
+  }
+  var papers=Object.keys(counts).sort(function(a,b){return a.localeCompare(b);});
+  var sig=papers.map(function(p){return p+"="+counts[p];}).join("|");
+  if(sel.getAttribute("data-sig")===sig)return;
+  sel.setAttribute("data-sig",sig);
+  var cur=DB_VIEW.ref||"";
+  var h='<option value="">All papers ('+papers.length+')</option>';
+  papers.forEach(function(p){
+    h+='<option value="'+escapeHtml(p)+'">'+escapeHtml(p)+' ('+counts[p]+')</option>';
+  });
+  sel.innerHTML=h;
+  sel.value=counts[cur]?cur:"";
+  if(cur&&!counts[cur])DB_VIEW.ref="";
+}
+function getDBFilteredRows(opts){
+  var st=opts||DB_VIEW;
+  var qRaw=(st.q||"").trim(),qLo=qRaw.toLowerCase();
+  var qNum=/^\d+(\.\d+)?$/.test(qRaw)?parseFloat(qRaw):NaN;
+  var qCanon=(!isFinite(qNum)&&qRaw&&!/\s/.test(qRaw))?(function(){var f=parseFormula(qRaw);return f?hill(f):"";})():"";
+  var out=[];
+  for(var i=0;i<DB.length;i++){
+    var r=DB[i];
+    if(st.reagent&&r.reagent!==st.reagent)continue;
+    if(st.setting){
+      var rs=(r.setting||"").toLowerCase().trim();
+      if(st.setting==="__empty__"){if(rs)continue;}
+      else if(rs.indexOf(st.setting)<0)continue;
+    }
+    if(st.biome){
+      var rb=(r.biome||"").toLowerCase().trim();
+      if(st.biome==="__empty__"){if(rb)continue;}
+      else if(rb.indexOf(st.biome)<0)continue;
+    }
+    if(st.phase&&(r.phase||"").toLowerCase().trim()!==st.phase)continue;
+    if(st.basis&&(r.basis||"").toLowerCase().trim()!==st.basis)continue;
+    if(st.det){
+      var isO=isOrbitrap(r);
+      if(st.det==="orbitrap"&&!isO)continue;
+      if(st.det==="tof"&&isO)continue;
+    }
+    if(st.ref&&(r.reference||"")!==st.ref)continue;
+    var a=parseFormula(r.formula)||{},neu=fmass(a),imz=ionMz(neu,r.reagent,r.detection);
+    if(qLo){
+      var hit=false;
+      if(isFinite(qNum)){
+        var tol=qRaw.indexOf(".")>=0?0.05:0.5;
+        if(Math.abs(neu-qNum)<=tol||Math.abs(imz-qNum)<=tol)hit=true;
+      }
+      if(!hit&&qCanon&&(r.formula===qCanon))hit=true;
+      if(!hit){
+        var hay=(r.formula+" "+(r.reference||"")+" "+(r.doi||"")+" "+(r.identity||"")+" "+
+                 (r.precursor||"")+" "+(r.mechanism||"")+" "+(r.note||"")+" "+
+                 (r.environment||"")+" "+(r.instrument||"")+" "+(r.locator||"")+" "+(r.caveat||"")).toLowerCase();
+        if(hay.indexOf(qLo)>=0)hit=true;
+      }
+      if(!hit)continue;
+    }
+    out.push({r:r,neu:neu,imz:imz});
+  }
+  var col=st.sortBy||"formula",dir=st.sortDir||1;
+  out.sort(function(x,y){
+    var a=x.r,b=y.r,c=0;
+    if(col==="neu")c=x.neu-y.neu;
+    else if(col==="imz")c=x.imz-y.imz;
+    else if(col==="reagent")c=(a.reagent||"").localeCompare(b.reagent||"");
+    else if(col==="phase")c=(a.phase||"").localeCompare(b.phase||"");
+    else if(col==="scene")c=((a.setting||"")+" "+(a.biome||"")+" "+(a.environment||"")).localeCompare((b.setting||"")+" "+(b.biome||"")+" "+(b.environment||""));
+    else if(col==="reference")c=(a.reference||"").localeCompare(b.reference||"");
+    else if(col==="basis")c=(a.basis||"").localeCompare(b.basis||"");
+    else c=(a.formula||"").localeCompare(b.formula||"");
+    if(c===0)c=(a.formula||"").localeCompare(b.formula||"")||(a.reagent||"").localeCompare(b.reagent||"");
+    return c*dir;
+  });
+  return out;
+}
+function renderDBPager(el,page,totalPages){
+  if(!el)return;
+  if(totalPages<=1){el.innerHTML="";return;}
+  el.innerHTML=
+    '<button type="button" onclick="setDBPage(1)"'+(page<=1?' disabled':'')+'>&laquo; First</button>'+
+    '<button type="button" onclick="setDBPage('+(page-1)+')"'+(page<=1?' disabled':'')+'>&lsaquo; Prev</button>'+
+    '<span class="pginfo">Page '+page+' / '+totalPages+'</span>'+
+    '<button type="button" onclick="setDBPage('+(page+1)+')"'+(page>=totalPages?' disabled':'')+'>Next &rsaquo;</button>'+
+    '<button type="button" onclick="setDBPage('+totalPages+')"'+(page>=totalPages?' disabled':'')+'>Last &raquo;</button>';
+}
 function renderDB(){
   var t=document.getElementById("dbtable");
   if(!t)return;                    // 公开版没有这张表
+  syncDBPaperOptions();
+  var metaTop=document.getElementById("db_meta"),metaBot=document.getElementById("db_meta_bot");
+  var pgTop=document.getElementById("db_pager_top"),pgBot=document.getElementById("db_pager_bot");
   if(!DB.length){
+    _dbLastFiltered=[];
+    if(metaTop)metaTop.textContent="";
+    if(metaBot)metaBot.textContent="";
+    renderDBPager(pgTop,1,1);renderDBPager(pgBot,1,1);
     t.innerHTML='<tr><td style="padding:26px 4px;color:var(--muted);font-size:13px;line-height:1.7">'+
       '<b style="color:var(--ink)">The database is empty.</b><br>'+
       'Deliberately so — the original sample entries had unverified citations and were removed. The first record you enter is real data.<br>'+
@@ -4000,28 +4176,184 @@ function renderDB(){
       '</td></tr>';
     return;
   }
-  var rows=DB.slice().sort(function(a,b){return a.formula.localeCompare(b.formula)||a.reagent.localeCompare(b.reagent);});
-  var html='<tr><th>Formula</th><th>Neutral mass</th><th>Reagent</th><th>Ion m/z</th><th>Phase</th><th>Scene</th><th>Reference &amp; Locator</th><th>Chemical Interpretation</th><th></th></tr>';
-  rows.forEach(function(r){
-    var a=parseFormula(r.formula)||{},neu=fmass(a);
+  var filtered=getDBFilteredRows(DB_VIEW);
+  _dbLastFiltered=filtered;
+  var total=filtered.length,ps=DB_VIEW.pageSize||50;
+  var totalPages=Math.max(1,Math.ceil(total/ps));
+  if(DB_VIEW.page>totalPages)DB_VIEW.page=totalPages;
+  if(DB_VIEW.page<1)DB_VIEW.page=1;
+  var startIdx=(DB_VIEW.page-1)*ps,endIdx=Math.min(total,startIdx+ps);
+  var slice=filtered.slice(startIdx,endIdx);
+
+  var summaryHtml=total
+    ? ('Showing <b>'+(startIdx+1)+'–'+endIdx+'</b> of <b>'+total+'</b> matching records'+(total<DB.length?(' (filtered from '+DB.length+' total)'):(' ('+DB.length+' total)')))
+    : ('No records match current filters ('+DB.length+' total)');
+  if(metaTop)metaTop.innerHTML=summaryHtml;
+  if(metaBot)metaBot.innerHTML=summaryHtml;
+  renderDBPager(pgTop,DB_VIEW.page,totalPages);
+  renderDBPager(pgBot,DB_VIEW.page,totalPages);
+
+  function thSort(col,lbl){
+    var act=DB_VIEW.sortBy===col;
+    var arr=act?(DB_VIEW.sortDir>0?'&#9650;':'&#9660;'):'';
+    return '<th class="sortable'+(act?' sorted':'')+'" onclick="setDBSort(\''+col+'\')">'+lbl+(arr?'<span class="sarr">'+arr+'</span>':'')+'</th>';
+  }
+  var html='<tr>'+thSort("formula","Formula")+thSort("neu","Neutral mass")+thSort("reagent","Reagent")+
+    thSort("imz","Ion m/z")+thSort("phase","Phase")+thSort("scene","Scene")+
+    thSort("reference","Reference &amp; Locator")+thSort("basis","Chemical Interpretation")+'<th></th></tr>';
+  if(!slice.length){
+    html+='<tr><td colspan="9" style="padding:20px 8px;color:var(--muted);text-align:center">No matching records. Try clearing one or more filters.</td></tr>';
+    t.innerHTML=html;
+    return;
+  }
+  slice.forEach(function(item){
+    var r=item.r,neu=item.neu,imz=item.imz;
     var sumParts=[];
     if(r.identity)sumParts.push('<b>'+escapeHtml(r.identity)+'</b>');
     if(r.precursor)sumParts.push('<span class="iprec">'+escapeHtml(r.precursor)+'</span>');
     if(r.caveat)sumParts.push('<span class="icaveat">&#9888; '+escapeHtml(r.caveat)+'</span>');
     var sumLine=sumParts.length?('<div style="margin-bottom:2px">'+sumParts.join(" ")+'</div>'):"";
     var bodyTxt=r.mechanism||r.note||"";
+    var sceneBits=[r.setting,r.biome].filter(Boolean).join("/");
+    var envLine=[sceneBits,r.environment,r.instrument].filter(Boolean).join(" · ")||"—";
     html+='<tr'+(provenance(r)?' class="derived"':'')+'><td class="mono">'+escapeHtml(r.formula)+'</td>'+
       '<td class="mono">'+neu.toFixed(4)+'</td>'+
       '<td class="mono" style="color:'+reagent(r.reagent).color+'">'+escapeHtml(r.reagent)+'</td>'+
-      '<td class="mono">'+ionMz(neu,r.reagent,r.detection).toFixed(4)+'</td>'+
+      '<td class="mono">'+imz.toFixed(4)+'</td>'+
       '<td class="mono">'+escapeHtml(r.phase||"—")+'</td>'+
-      '<td>'+instBadge(r)+escapeHtml([r.environment,r.instrument].filter(Boolean).join(" · ")||"—")+'</td>'+
+      '<td>'+instBadge(r)+escapeHtml(envLine)+'</td>'+
       '<td>'+provTag(r)+escapeHtml(r.reference||"—")+(r.locator?'<br><span class="loc" style="margin-left:0">'+escapeHtml(r.locator)+'</span>':'')+'</td>'+
       '<td>'+sumLine+'<span style="color:var(--muted);font-size:12px">'+escapeHtml(bodyTxt)+'</span></td>'+
-      '<td class="rowact"><button onclick="delRecord(\''+r.id+'\')">del</button></td></tr>';
+      '<td class="rowact"><button class="edit-btn" title="Edit this record" onclick="openEditRecord(\''+r.id+'\')">edit</button><button title="Delete this record" onclick="delRecord(\''+r.id+'\')">del</button></td></tr>';
   });
   t.innerHTML=html;
 }
+function editFromQuery(id){
+  showTab("d");
+  openEditRecord(id);
+}
+function openEditRecord(id){
+  var rec=null;
+  for(var i=0;i<DB.length;i++){if(DB[i].id===id){rec=DB[i];break;}}
+  if(!rec)return;
+  DB_EDIT_ID=id;
+  var fields=[["e_formula","formula"],["e_reagent","reagent"],["e_detection","detection"],["e_phase","phase"],
+    ["e_setting","setting"],["e_biome","biome"],["e_instrument","instrument"],["e_environment","environment"],
+    ["e_reference","reference"],["e_doi","doi"],["e_basis","basis"],["e_identity","identity"],
+    ["e_precursor","precursor"],["e_locator","locator"],["e_caveat","caveat"],["e_audit_note","audit_note"],
+    ["e_mechanism","mechanism"]];
+  fields.forEach(function(p){
+    var el=document.getElementById(p[0]);
+    if(el)el.value=(rec[p[1]]!=null?String(rec[p[1]]):"");
+  });
+  var em=document.getElementById("e_msg");if(em){em.className="msg";em.textContent="";}
+  var wrap=document.getElementById("db_edit_wrap");
+  if(wrap)wrap.hidden=false;
+  updateEditLivePreview();
+}
+function closeEditRecord(){
+  DB_EDIT_ID=null;
+  var wrap=document.getElementById("db_edit_wrap");
+  if(wrap)wrap.hidden=true;
+}
+function updateEditLivePreview(){
+  var el=document.getElementById("e_liveprev");
+  if(!el)return;
+  var rawF=valOf("e_formula"),rid=valOf("e_reagent")||"NO3-",det=valOf("e_detection")||"adduct";
+  var a=parseFormula(rawF);
+  if(!a){
+    el.innerHTML='<span style="color:#B3261E">Formula cannot be parsed — check syntax (e.g. C10H15NO8)</span>';
+    return;
+  }
+  var nf=hill(a),neu=fmass(a),imz=ionMz(neu,rid,det),dbe=rdbe(a,dbeOpts(rid));
+  el.innerHTML='Canonical: <b>'+escapeHtml(nf)+'</b> · Neutral mass: <b>'+neu.toFixed(4)+' Da</b> · Ion ('+escapeHtml(rid)+' '+escapeHtml(det)+'): <b>'+imz.toFixed(4)+' Th</b> · DBE: <b>'+dbe.toFixed(1)+'</b>';
+}
+function updateRecordById(id,patch){
+  var idx=-1;
+  for(var i=0;i<DB.length;i++){if(DB[i].id===id){idx=i;break;}}
+  if(idx<0)return {ok:false,error:"Record not found"};
+  var orig=DB[idx];
+  var fRaw=patch.formula!=null?String(patch.formula).trim():orig.formula;
+  var a=parseFormula(fRaw);
+  if(!a)return {ok:false,error:"Formula could not be parsed — check the notation (e.g. C10H16O8)"};
+  var nf=hill(a);
+  var rid=patch.reagent!=null?String(patch.reagent).trim():orig.reagent;
+  var ref=patch.reference!=null?String(patch.reference).trim():orig.reference;
+  if(!ref)return {ok:false,error:"Reference is required — provenance is what this database is for"};
+  var dup=DB.some(function(r,k){
+    return k!==idx&&canon(r.formula)===nf&&r.reagent===rid&&r.reference===ref;
+  });
+  if(dup)return {ok:false,error:"Another record already exists with the same formula + reagent ion + reference"};
+  var updated={
+    id:orig.id,
+    formula:nf,
+    reagent:rid||"NO3-",
+    detection:(patch.detection!=null?String(patch.detection).trim().toLowerCase():orig.detection)||"adduct",
+    instrument:patch.instrument!=null?String(patch.instrument).trim():orig.instrument,
+    phase:patch.phase!=null?String(patch.phase).trim().toLowerCase():orig.phase,
+    setting:patch.setting!=null?String(patch.setting).trim().toLowerCase():orig.setting,
+    biome:patch.biome!=null?String(patch.biome).trim().toLowerCase():orig.biome,
+    environment:patch.environment!=null?String(patch.environment).trim():orig.environment,
+    reference:ref,
+    doi:patch.doi!=null?String(patch.doi).trim():orig.doi,
+    basis:(patch.basis!=null?String(patch.basis).trim().toLowerCase():orig.basis)||"explicit",
+    identity:patch.identity!=null?String(patch.identity).trim():orig.identity,
+    precursor:patch.precursor!=null?String(patch.precursor).trim():orig.precursor,
+    mechanism:patch.mechanism!=null?String(patch.mechanism).trim():orig.mechanism,
+    locator:patch.locator!=null?String(patch.locator).trim():orig.locator,
+    caveat:patch.caveat!=null?String(patch.caveat).trim():orig.caveat,
+    audit_note:patch.audit_note!=null?String(patch.audit_note).trim():orig.audit_note,
+    note:""
+  };
+  updated.note=composeCompatNote(updated);
+  DB[idx]=updated;
+  save();buildFilters();renderDB();
+  return {ok:true,rec:updated};
+}
+function saveEditRecord(){
+  if(!DB_EDIT_ID)return;
+  var em=document.getElementById("e_msg");
+  var res=updateRecordById(DB_EDIT_ID,{
+    formula:valOf("e_formula"),reagent:valOf("e_reagent"),detection:valOf("e_detection"),
+    phase:valOf("e_phase"),setting:valOf("e_setting"),biome:valOf("e_biome"),
+    instrument:valOf("e_instrument"),environment:valOf("e_environment"),
+    reference:valOf("e_reference"),doi:valOf("e_doi"),basis:valOf("e_basis"),
+    identity:valOf("e_identity"),precursor:valOf("e_precursor"),locator:valOf("e_locator"),
+    caveat:valOf("e_caveat"),audit_note:valOf("e_audit_note"),mechanism:valOf("e_mechanism")
+  });
+  if(!res.ok){
+    if(em){em.className="msg err";em.textContent=res.error;}
+    return;
+  }
+  closeEditRecord();
+  var dm=document.getElementById("db_msg");
+  if(dm){dm.className="msg";dm.textContent="Saved "+res.rec.formula+" ("+res.rec.reagent+") — remember to export CSV under Data & updates";}
+}
+function exportFilteredCSV(){
+  var rows=getDBFilteredRows(DB_VIEW).map(function(x){return x.r;});
+  if(!rows.length){
+    var dm=document.getElementById("db_msg");
+    if(dm){dm.className="msg err";dm.textContent="No matching records to export";}
+    return;
+  }
+  var lines=[LIT_COLS.join(",")];
+  rows.forEach(function(r){
+    var rowObj={};
+    LIT_COLS.forEach(function(c){rowObj[c]=r[c]||"";});
+    rowObj.note=composeCompatNote(rowObj);
+    lines.push(LIT_COLS.map(function(c){return csvEscape(rowObj[c]);}).join(","));
+  });
+  var blob=new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="cims_peaklist_filtered.csv";a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  var dm=document.getElementById("db_msg");
+  if(dm){dm.className="msg";dm.textContent="Exported "+rows.length+" filtered records";}
+}
+if(document.addEventListener)document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&DB_EDIT_ID)closeEditRecord();
+});
 
 /* ---------------- CSV ---------------- */
 function csvEscape(s){s=String(s==null?"":s);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
@@ -5065,7 +5397,7 @@ function renderSpectrumTab(){
       '</div>'+
       '<div class="s-libacts">'+
         '<button type="button" class="s-insp" onclick="inspectReferenceOnly(\''+escapeHtml(sp.id)+'\')">Inspect spectrum</button>'+
-        '<button type="button" class="s-sbtn" onclick="loadSampleSpectrum(\''+escapeHtml(sp.id)+'\')">Load as test CSV</button>'+
+        (sp.isUMR?'':'<button type="button" class="s-sbtn" onclick="loadSampleSpectrum(\''+escapeHtml(sp.id)+'\')">Load as test CSV</button>')+
       '</div></div>';
   });
   h+='</div>';
@@ -5232,7 +5564,7 @@ function drawMirrorSpectrum(res,refOnly){
   var midY=refOnly?262:157,topH=refOnly?0:118,botH=refOnly?212:118;
   function X(m){return padL+(m-lo)/(hi-lo)*(W-padL-padR);}
   var sMaxTop=sc(maxTop)||1,sMaxBot=sc(maxBot)||1;
-  var barW=Math.max(2.2,Math.min(5.5,(W-padL-padR)/Math.max(40,(hi-lo))*0.65));
+  var barW=Math.max(1.2,Math.min(5.5,(W-padL-padR)/Math.max(40,(hi-lo))*0.72));
 
   var svg=['<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Head-to-tail mirror bar spectrum comparison">'];
 
@@ -5433,8 +5765,8 @@ function renderAlignmentSection(host,res,refOnly){
       (refOnly?'':('<td>'+stBadge+'</td>'))+
       '<td class="mono">'+(isUMR?item.mass:(item.mass?item.mass.toFixed(4):"—"))+'</td>'+
       '<td class="mono">'+(item.neutral?pretty(item.neutral):'<span style="color:var(--muted)">—</span>')+'</td>'+
-      (refOnly?'':('<td class="mono" style="color:#2B5FA8">'+(item.userPct!==null?('<b>'+item.userPct.toFixed(2)+'%</b>'):'<span style="color:var(--muted)">—</span>')+'</td>'))+
-      '<td class="mono" style="color:#C83E3B">'+(item.refPct!==null?('<b>'+item.refPct.toFixed(2)+'%</b>'):'<span style="color:var(--muted)">—</span>')+'</td>'+
+      (refOnly?'':('<td class="mono" style="color:#2B5FA8">'+(item.userPct!==null?('<b>'+(item.userPct>0&&item.userPct<0.01?item.userPct.toFixed(4):item.userPct.toFixed(2))+'%</b>'):'<span style="color:var(--muted)">—</span>')+'</td>'))+
+      '<td class="mono" style="color:#C83E3B">'+(item.refPct!==null?('<b>'+(item.refPct>0&&item.refPct<0.01?item.refPct.toFixed(4):item.refPct.toFixed(2))+'%</b>'):'<span style="color:var(--muted)">—</span>')+'</td>'+
       '<td style="color:var(--muted);font-size:11.5px">'+escapeHtml(item.note||"")+'</td>'+
       '<td style="text-align:right">'+(qJump?'<button type="button" class="s-insp" onclick="inspectInSinglePeak(\''+escapeHtml(qJump)+'\',\''+escapeHtml(qReag)+'\')">Inspect &rarr;</button>':'')+'</td>'+
     '</tr>';
