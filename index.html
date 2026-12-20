@@ -1603,8 +1603,10 @@ function classify(s){
   }
   return {mode:"bad"};
 }
-document.getElementById("q").addEventListener("input",function(){
-  var c=classify(this.value),el=document.getElementById("qmode"),txt,warn=false;
+function updateQMode(){
+  var qEl=document.getElementById("q"),el=document.getElementById("qmode");
+  if(!qEl||!el)return;
+  var c=classify(qEl.value),txt,warn=false;
   if(c.mode==="none")txt="awaiting input";
   else if(c.mode==="bad"){txt="unrecognised";warn=true;}
   else if(c.mode==="nominal"||c.mode==="exact")txt="ion m/z";
@@ -1617,7 +1619,8 @@ document.getElementById("q").addEventListener("input",function(){
   el.textContent=txt;
   el.style.background=(c.mode==="bad")?"#FBEAE8":(warn?"#FBF3E4":"var(--accent-soft)");
   el.style.color   =(c.mode==="bad")?"#B3261E":(warn?"#8A5A00":"var(--accent)");
-});
+}
+document.getElementById("q").addEventListener("input",updateQMode);
 document.getElementById("q").addEventListener("keydown",function(e){if(e.key==="Enter")runQuery();});
 
 /* ---------------- 分子式生成器 ---------------- */
@@ -6106,6 +6109,121 @@ function checkUpdate(){
   });
 }
 
+/* ---------------- URL Deep Link 外部直达查询接口 ---------------- */
+/* 供 CIMStudio 等外部软件通过标准只读 URL 零耦合调用，例如：
+   ?q=C10H15NO8NO3-&reagent=NO3-&phase=gas&ppm=20
+   用 decodeURIComponent 逐项解析而非 URLSearchParams，避免未编码的正离子 "+"（如 C3H10NO+ / NH4+）被误转为空格。*/
+function parseUrlQuery(searchStr){
+  var out={};
+  var s=String(searchStr||"").replace(/^\?/,"");
+  if(!s)return out;
+  s.split("&").forEach(function(pair){
+    if(!pair)return;
+    var eq=pair.indexOf("=");
+    var rawK=(eq>=0?pair.slice(0,eq):pair);
+    var rawV=(eq>=0?pair.slice(eq+1):"");
+    var k,v;
+    try{k=decodeURIComponent(rawK);}catch(e){k=rawK;}
+    try{v=decodeURIComponent(rawV);}catch(e){v=rawV;}
+    k=k.trim().toLowerCase();
+    if(k)out[k]=v.trim();
+  });
+  return out;
+}
+function normalizeReagentParam(tok){
+  var s=String(tok||"").trim().replace(/[⁻−–]/g,"-").replace(/⁺/g,"+").toLowerCase();
+  if(!s)return "";
+  var alias={
+    "no3-":"NO3-","no3":"NO3-","nitrate":"NO3-",
+    "i-":"I-","i":"I-","iodide":"I-",
+    "ch3coo-":"CH3COO-","ch3coo":"CH3COO-","acetate":"CH3COO-",
+    "br-":"Br-","br":"Br-","bromide":"Br-",
+    "h3o+":"H3O+","h3o":"H3O+","ptr":"H3O+","proton":"H3O+",
+    "nh4+":"NH4+","nh4":"NH4+","ammonium":"NH4+",
+    "c4h12n+":"C4H12N+","c4h12n":"C4H12N+","butylamine":"C4H12N+","amine":"C4H12N+"
+  };
+  return alias[s]||"";
+}
+function applyUrlParams(searchStr){
+  var p=parseUrlQuery(searchStr);
+  var res={applied:false,hasQuery:false,q:"",tab:""};
+  if(!Object.keys(p).length)return res;
+
+  var qVal=(p.q!=null&&p.q!=="")?p.q:((p.formula!=null&&p.formula!=="")?p.formula:((p.mz!=null&&p.mz!=="")?p.mz:""));
+  if(qVal){
+    var qEl=document.getElementById("q");
+    if(qEl)qEl.value=qVal;
+    res.q=qVal;res.hasQuery=true;res.applied=true;
+  }
+
+  var rRaw=(p.reagent!=null)?p.reagent:p.r;
+  if(rRaw!=null&&rRaw!==""){
+    var rLo=rRaw.toLowerCase();
+    if(rLo==="all"||rLo==="none"||rLo==="any"){
+      filtR={};res.applied=true;
+    }else{
+      var nextR={},okR=false;
+      rRaw.split(/[,;]+/).forEach(function(tok){
+        var id=normalizeReagentParam(tok);
+        if(id){nextR[id]=1;okR=true;}
+      });
+      if(okR){filtR=nextR;res.applied=true;}
+    }
+  }
+
+  if(p.phase!=null&&p.phase!==""){
+    var ph=p.phase.toLowerCase();
+    if(ph==="gas"||ph==="particle"){PHASE=ph;res.applied=true;}
+    else if(ph==="any"||ph==="all"){PHASE="";res.applied=true;}
+  }
+
+  if(p.setting!=null&&p.setting!==""){
+    var ns={};
+    p.setting.toLowerCase().split(/[,;]+/).forEach(function(v){
+      v=v.trim();if(v==="atmosphere"||v==="chamber")ns[v]=1;
+    });
+    if(Object.keys(ns).length){filtSet=ns;res.applied=true;}
+  }
+
+  if(p.biome!=null&&p.biome!==""){
+    var nb={};
+    p.biome.toLowerCase().split(/[,;]+/).forEach(function(v){
+      v=v.trim();if(v==="urban"||v==="forest"||v==="marine")nb[v]=1;
+    });
+    if(Object.keys(nb).length){filtBio=nb;res.applied=true;}
+  }
+
+  var dRaw=(p.detector!=null)?p.detector:p.det;
+  if(dRaw!=null&&dRaw!==""){
+    var nd={};
+    dRaw.toLowerCase().split(/[,;]+/).forEach(function(v){
+      v=v.trim();if(v==="orbitrap"||v==="tof")nd[v]=1;
+    });
+    if(Object.keys(nd).length){filtDet=nd;res.applied=true;}
+  }
+
+  if(p.ppm!=null&&p.ppm!==""){
+    var pv=parseFloat(p.ppm);
+    var ppmEl=document.getElementById("ppm");
+    if(ppmEl&&isFinite(pv)&&pv>=1&&pv<=500){ppmEl.value=String(pv);res.applied=true;}
+  }
+
+  if(p.res!=null&&p.res!==""){
+    var rv=parseInt(p.res,10);
+    var resEl=document.getElementById("res");
+    if(resEl&&isFinite(rv)&&rv>=500&&rv<=200000){resEl.value=String(rv);syncResPresets();res.applied=true;}
+  }
+
+  if(p.tab!=null&&p.tab!==""){
+    var tb=p.tab.toLowerCase();
+    if(tb==="s"||tb==="spectrum"||tb==="match"){res.tab="s";res.applied=true;}
+    else if(tb==="q"||tb==="single"||tb==="peak"){res.tab="q";res.applied=true;}
+  }
+
+  if(res.hasQuery)updateQMode();
+  return res;
+}
+
 /* ---------------- 启动 ---------------- */
 (function init(){
   /* ★ 这一段只在维护版跑。公开版被 strip_maintenance_ui() 剥掉了这些元素，
@@ -6127,10 +6245,26 @@ function checkUpdate(){
   load();loadIons();loadRefSpectra();
   try{DATA_VERSION=window.localStorage.getItem("cims_data_version")||"";}catch(e){}
   setDataVersion(DATA_VERSION);
-  renderCount();loadReagentSel();loadPhase();buildFilters();buildSpecFilters();
-  document.getElementById("results").innerHTML=
-    '<div class="empty"><b>Enter the ion formula you read off the spectrum</b>Include the charge sign, e.g. C10H16NO11−. No sign means a neutral molecule; a plain number means an ion m/z.</div>';
+  renderCount();loadReagentSel();loadPhase();
+  var urlCfg=applyUrlParams((typeof location!=="undefined"&&location&&location.search)||"");
+  buildFilters();buildSpecFilters();
+  if(urlCfg.tab==="s"){
+    showTab("s");
+  }else if(urlCfg.hasQuery){
+    if(DB.length||IONDB.length)runQuery();
+    else document.getElementById("results").innerHTML=
+      '<div class="empty"><b>Loading database…</b>Preparing lookup for <span class="mono">'+escapeHtml(urlCfg.q)+'</span></div>';
+  }else{
+    document.getElementById("results").innerHTML=
+      '<div class="empty"><b>Enter the ion formula you read off the spectrum</b>Include the charge sign, e.g. C10H16NO11−. No sign means a neutral molecule; a plain number means an ion m/z.</div>';
+  }
   BOOT=bootstrapData();
+  if(urlCfg.tab==="s"||urlCfg.hasQuery){
+    BOOT.then(function(){
+      if(urlCfg.tab==="s")showTab("s");
+      else if(urlCfg.hasQuery)runQuery();
+    });
+  }
   /* Service Worker：装成桌面应用、离线可用。file:// 下会失败，静默忽略。*/
   if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
     navigator.serviceWorker.register("sw.js").catch(function(){});
