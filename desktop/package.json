@@ -1,0 +1,14 @@
+{
+  "name": "cims-peak-finder-desktop",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Portable desktop wrapper for CIMS Peak Finder (Windows + macOS)",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.0"
+  }
+}

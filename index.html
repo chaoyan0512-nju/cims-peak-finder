@@ -6265,8 +6265,8 @@ function applyUrlParams(searchStr){
       else if(urlCfg.hasQuery)runQuery();
     });
   }
-  /* Service Worker：装成桌面应用、离线可用。file:// 下会失败，静默忽略。*/
-  if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
+  /* Service Worker：装成桌面应用、离线可用。file:// 或 Tauri 桌面壳内跳过。*/
+  if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0&&location.hostname!=="tauri.localhost"){
     navigator.serviceWorker.register("sw.js").catch(function(){});
   }
 })();

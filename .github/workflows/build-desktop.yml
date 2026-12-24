@@ -1,0 +1,121 @@
+name: Build Portable Desktop Apps (Windows + macOS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional GitHub Release tag (e.g. v1.2.0) to attach portable apps"
+        required: false
+        default: ""
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            os_label: windows-x64
+          - platform: macos-latest
+            os_label: macos-arm64
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout sanitized public repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./desktop/src-tauri -> target"
+
+      - name: Stage public web assets into web/
+        shell: bash
+        run: |
+          mkdir -p web/data
+          cp index.html manifest.webmanifest sw.js icon-*.png logo-*.png web/
+          cp data/cims_peaklist.csv data/cims_ionlist.csv data/cims_refspectra.csv data/data-manifest.json web/data/
+
+      - name: Install Tauri CLI
+        working-directory: desktop
+        run: npm install
+
+      - name: Build Windows portable single-file .exe
+        if: matrix.os_label == 'windows-x64'
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          npx tauri build --no-bundle
+          New-Item -ItemType Directory -Force -Path ../release-out | Out-Null
+          Copy-Item src-tauri/target/release/cims-peak-finder.exe ../release-out/CIMS-Peak-Finder-Windows-x64-Portable.exe
+          (Get-FileHash ../release-out/CIMS-Peak-Finder-Windows-x64-Portable.exe -Algorithm SHA256).Hash | Out-File -Encoding ascii ../release-out/CIMS-Peak-Finder-Windows-x64-Portable.exe.sha256
+
+      - name: Build macOS portable .app & .zip
+        if: matrix.os_label == 'macos-arm64'
+        working-directory: desktop
+        shell: bash
+        run: |
+          npx tauri build --bundles app
+          mkdir -p ../release-out
+          ditto -c -k --sequesterRsrc --keepParent \
+            "src-tauri/target/release/bundle/macos/CIMS Peak Finder.app" \
+            "../release-out/CIMS-Peak-Finder-macOS-arm64-Portable.zip"
+          shasum -a 256 "../release-out/CIMS-Peak-Finder-macOS-arm64-Portable.zip" > "../release-out/CIMS-Peak-Finder-macOS-arm64-Portable.zip.sha256"
+
+      - name: Upload portable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: portable-${{ matrix.os_label }}
+          path: release-out/*
+
+  publish-release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all portable artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: all-artifacts
+          merge-multiple: true
+
+      - name: Determine release tag
+        id: tag
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            echo "name=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=${{ github.event.inputs.release_tag }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish GitHub Release with portable desktop apps
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.name }}
+          name: "CIMS Peak Finder ${{ steps.tag.outputs.name }} (Portable Desktop Edition)"
+          body: |
+            ### CIMS Peak Finder — Portable Desktop Edition (No Installation Required)
+
+            - **Windows (64-bit, Win 10/11)**: Download `CIMS-Peak-Finder-Windows-x64-Portable.exe` and double-click to run directly.
+              *First launch note*: If Windows SmartScreen appears (unsigned academic software), click **More info → Run anyway**.
+            - **macOS (Apple Silicon)**: Download and unzip `CIMS-Peak-Finder-macOS-arm64-Portable.zip`, then open `CIMS Peak Finder.app`.
+              *First launch note*: If macOS Gatekeeper warns about an unidentified developer, **Right-click → Open → Open** (only needed once).
+
+            All public databases (literature, public ion library, and quantitative reference spectra) are bundled offline inside the app; click **Update database** inside the app anytime to sync newer releases automatically.
+          files: all-artifacts/*
